@@ -31,7 +31,7 @@ An informative, filterable view of what takes up space, plus safe ways to reclai
   - **Temporary files:** leftovers that apps no longer need. *Safe.*
   - **Browser caches:** website files that browsers re-download as needed. Logins, history, and bookmarks are never touched. *Safe.*
   - **App caches:** known caches such as package-manager caches and crash dumps. *Safe.*
-  - **Recycle Bin:** how much space already-"deleted" files still use.
+  - **Recycle Bin:** how much space already-"deleted" files still use. This is info only: the user empties the bin themselves in Windows.
   - **Old Downloads:** files in Downloads not opened in a long time. *Review.*
   - **Large files:** anything over a size threshold. *Review.*
   - **Installers & archives:** `.exe`/`.msi`/`.zip`/`.iso` files that are often no longer needed after installing. *Review.*
@@ -54,7 +54,7 @@ Tools to make the computer feel faster, limited to safe, reversible changes.
 - **Processes:** see which running apps use the most CPU and memory, and end a misbehaving one. Critical system processes and security software are never offered for ending.
 
 ### 3. Settings
-- **General:** light/dark theme, size units, whether the browser opens automatically.
+- **General:** theme (dark by default, light optional), size units, whether the browser opens automatically.
 - **Scanning:** default locations to scan, folders to skip, what counts as a "large" file or an "old" download, and whether to include hidden files.
 - **Safety:** view the built-in protected locations, and add your own.
 - **Activity:** a history of everything the app has done (what, when, how much space), with **Undo** for reversible actions.

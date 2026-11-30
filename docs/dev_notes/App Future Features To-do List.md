@@ -10,6 +10,7 @@
 - [ ] Per-browser deep cache options (code cache, GPU cache, service-worker cache).
 - [ ] Scan history: compare "this scan vs. last month" to show what grew.
 - [ ] Restore from the Recycle Bin directly inside the app.
+- [ ] Empty the Recycle Bin from inside the app (irreversible, so it needs a typed confirmation). V1 shows it as info only.
 
 ## Speed Up
 - [ ] Startup impact measured from boot logs (Event Viewer) instead of estimated.

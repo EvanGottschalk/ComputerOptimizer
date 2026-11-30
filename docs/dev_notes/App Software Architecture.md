@@ -102,7 +102,6 @@ interface PlatformAdapter {
   listDrives(): Promise<Drive[]>;
   knownFolders(): Promise<KnownFolders>;          // Temp, Downloads, Desktop, AppData…
   recycleBinInfo(): Promise<{ bytes: number; items: number }>;
-  emptyRecycleBin(): Promise<void>;               // only behind typed confirmation
   listStartupItems(): Promise<StartupItem[]>;
   setStartupItemEnabled(id: string, enabled: boolean): Promise<UndoToken>;
   getPowerScheme(): Promise<PowerScheme>;  setPowerScheme(guid: string): Promise<UndoToken>;
@@ -129,7 +128,7 @@ All inputs are validated with zod. All non-GET calls require the session token.
 | GET | `/api/scan/:id/files` | Largest files with filters (size, ext group, age, path) |
 | GET | `/api/cleanup/suggestions` | Category items for the latest scan |
 | POST | `/api/cleanup/execute` | `{ itemIds[] }` → move to Recycle Bin, per-item results |
-| GET / POST | `/api/recycle-bin` | Info / empty (typed confirmation token) |
+| GET | `/api/recycle-bin` | Recycle Bin size + item count (info only; no emptying in V1) |
 | GET | `/api/system/snapshot` | CPU, RAM, disk, uptime, top processes |
 | GET | `/api/startup` | Startup items |
 | POST | `/api/startup/:id/toggle` | Enable/disable (reversible) |

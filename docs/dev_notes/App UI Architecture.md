@@ -27,7 +27,7 @@
   - ≥ 1024px: full sidebar.
   - 640–1023px: icon rail with tooltips.
   - < 640px: top bar with section icons.
-- The look is light, clean, and futuristic: frosted panels on a soft neutral background, one accent gradient for primary actions and the progress rings, and thin dividers. All tokens are in `config/ui_config.ts`.
+- The look is light-weight, clean, and futuristic. It uses a **dark theme by default** (Light is optional): frosted panels on a deep neutral background, one accent gradient for primary actions and the progress rings, and thin dividers. All tokens are in `config/ui_config.ts`.
 
 ## 2. Routes and Navigation Map
 
@@ -73,7 +73,7 @@ Tabs are URL-driven (`?tab=`), so the browser back button and deep links work.
   - The item list with checkboxes, Safety badges, and the total.
   - **Move to Recycle Bin**, which shows a **Confirm dialog** (a stronger confirmation if any "Review" items are included).
   - A results view (freed / skipped / blocked), with links to **Settings › Activity** and back to Overview, which re-runs the affected categories.
-- **Empty Recycle Bin** (on the Recycle Bin card): a typed-confirmation dialog, if enabled in V1.
+- **Recycle Bin card:** info only (size + item count). It has a hint to empty the bin in Windows and no action button.
 
 ### 3.2 Speed Up
 - **Overview:**

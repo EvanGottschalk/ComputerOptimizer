@@ -1,6 +1,6 @@
 # 1 - Initial Development Plan
 
-*Created: 2026-11-30 · Status: Proposed. Waiting for lead review.*
+*Created: 2026-11-30 · Status: Approved. Open questions answered (see §6).*
 
 This plan takes ComputerOptimizer from an empty repo to a working V1 with three sections: **Clean Up**, **Speed Up**, and **Settings**. It is based on `App Initial Description.md` and the rules in `CLAUDE.md`.
 
@@ -30,7 +30,7 @@ A web page in a browser is sandboxed. It cannot list folders, measure disk usage
 "Safely, without messing up the computer" is the product's main promise. Every phase below follows these rules:
 
 1. **Scanning is read-only.** Looking never changes anything.
-2. **No permanent deletes.** Files are moved to the **Recycle Bin**, never unlinked. The single exception is "Empty Recycle Bin", which needs an explicit, typed confirmation (see Open Questions).
+2. **No permanent deletes.** Files are moved to the **Recycle Bin**, never unlinked. V1 has no irreversible actions at all: the Recycle Bin is shown for information only, and the user empties it themselves in Windows.
 3. **Protected-path guard.** One server-side module (`pathGuard`) must approve every path before any write or delete. It hard-blocks system locations (`C:\Windows`, `Program Files*`, `ProgramData` except known cache folders, the user-profile root, drive roots, anything outside the scanned roots, and symlink/junction targets). The guard is unit-tested heavily, and the UI cannot bypass it.
 4. **Safety rating on every suggestion.** Each cleanup item is tagged **Safe** (regenerable caches/temp), **Review** (user files such as old Downloads or large videos), or **Protected** (shown for information only, with no delete button).
 5. **Preview before action.** Every change goes through a Review step that lists exactly what will happen and how much space it frees.
@@ -54,7 +54,7 @@ Each phase ends with something the lead can run and review.
 - A test-fixture generator that builds a fake "messy computer" folder tree in a temp directory, so cleanup code is never developed against real files.
 
 ### Phase 1: App Shell and Design System
-- Light, clean, futuristic look: soft neutral background, glassy panels, one accent gradient, thin lines, generous spacing, subtle motion. All tokens (colors, radii, fonts, durations) live in `config/ui_config.ts`.
+- Light-weight, clean, futuristic look. **Dark theme by default**, with a Light option. Deep neutral background, glassy panels, one accent gradient, thin lines, generous spacing, subtle motion. All tokens (colors, radii, fonts, durations) live in `config/ui_config.ts`.
 - Left **sidebar** with Clean Up / Speed Up / Settings, an active indicator, collapse-to-icons, and a disk-space mini meter at the bottom.
 - Responsive layout: on narrow windows the sidebar becomes an icon rail, and on very narrow ones a top bar.
 - Shared components: `Panel`, `StatCard`, `DataTable` (sort/filter/virtualized), `SafetyBadge`, `SizeBar`, `ConfirmDialog`, `ReviewDrawer`, `Toast`, `EmptyState`, `ProgressRing`.
@@ -75,7 +75,7 @@ Each phase ends with something the lead can run and review.
   - Temp files (`%TEMP%`, `C:\Windows\Temp` read-only/info): **Safe**, older than N hours only
   - Browser caches (Chrome, Edge, Firefox, Brave cache dirs; never profiles, cookies, or passwords): **Safe**
   - App caches on a curated allowlist (e.g., npm/yarn/pnpm caches, crash dumps, thumbnail cache): **Safe**
-  - Recycle Bin contents (size + item count): emptying needs explicit confirmation
+  - Recycle Bin contents (size + item count): **info only**, with a hint to empty it in Windows
   - Old Downloads (not opened in X days, configurable): **Review**
   - Large files (≥ configurable threshold): **Review**
   - Installers/archives in Downloads/Desktop (`.exe`, `.msi`, `.zip`, `.iso`): **Review**
@@ -101,7 +101,7 @@ All changes here are reversible or read-only.
 - Endpoints: `GET /api/system/snapshot`, `GET /api/startup`, `POST /api/startup/:id/toggle`, `GET /api/processes`, `POST /api/processes/:pid/end`, `GET /api/power`, `POST /api/power`, `GET /api/speedup/recommendations`.
 
 ### Phase 5: Settings
-- **General:** theme (Light / Dark / System; Light is the default), size units (GB vs GiB), and whether the app opens the browser automatically.
+- **General:** theme (Dark / Light / System; Dark is the default), size units (GB vs GiB), and whether the app opens the browser automatically.
 - **Scanning:** default scan roots, an excluded-folders list, the large-file threshold, the "old download" age, and whether to include hidden files.
 - **Safety:** confirmation strictness, and viewing the built-in protected list (read-only) and user-added protected folders.
 - **Activity History:** the log table with an undo where possible (re-enable a startup item, restore the power plan; files point to the Recycle Bin).
@@ -154,13 +154,13 @@ The treemap will be a small custom SVG/canvas component (squarified layout) to k
 
 ---
 
-## 6. Open Questions for the Lead
+## 6. Decisions (Answered by the Lead, 2026-11-30)
 
-1. **OS scope:** Is Windows-only for V1 OK? (The adapter design keeps macOS/Linux open for later.)
-2. **Empty Recycle Bin:** It's the only irreversible action. Should it be in V1 (behind a typed confirmation), or left out?
-3. **Admin features:** OK to keep anything needing elevation (HKLM startup items, `C:\Windows\Temp`, Windows Update cache) as info-only in V1?
-4. **Distribution:** For now the user runs `npm start` from the repo. Later we could package it as a single executable (see Future Features). Is that fine for now?
-5. **Default theme:** The description says "light-weight, clean, futuristic". The plan defaults to a **light** theme with a dark option. Agreed?
+1. **OS scope:** Windows 10/11 only for V1. The adapter design keeps macOS/Linux open for later.
+2. **Empty Recycle Bin:** Info only. The app shows the Recycle Bin's size and item count, and the user empties it themselves in Windows. V1 has no irreversible actions.
+3. **Admin features:** Info only in V1. The app runs as a normal user. Admin-only items (HKLM startup items, `C:\Windows\Temp`, Windows Update cache) show a lock icon and can't be changed.
+4. **Distribution:** The user runs `npm start` from the repo. Packaging as a single executable is a future feature.
+5. **Default theme:** Dark by default, with a Light option.
 
 ---
 
