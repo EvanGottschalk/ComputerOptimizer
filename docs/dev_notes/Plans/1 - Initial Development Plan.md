@@ -1,0 +1,173 @@
+# 1 - Initial Development Plan
+
+*Created: 2026-11-30 · Status: Proposed. Waiting for lead review.*
+
+This plan takes ComputerOptimizer from an empty repo to a working V1 with three sections: **Clean Up**, **Speed Up**, and **Settings**. It is based on `App Initial Description.md` and the rules in `CLAUDE.md`.
+
+Related docs (filled alongside this plan):
+- `App Software Architecture.md`: stack, folder layout, server/API design, security model
+- `App UI Architecture.md`: screens, navigation, and how sections connect
+- `App Full Description.md`: what each feature does for the user
+- `App Future Features To-do List.md`: ideas kept out of V1 on purpose
+
+---
+
+## 1. The Core Constraint: A Browser Can't Touch the Computer
+
+A web page in a browser is sandboxed. It cannot list folders, measure disk usage, read startup programs, or delete files. So ComputerOptimizer has to be **two pieces running on the user's own machine**:
+
+1. **A local server (Node.js).** It does all the real work: scanning, reading system info, moving files to the Recycle Bin, toggling startup items.
+2. **A browser UI.** It talks to that local server over `http://127.0.0.1:<port>`.
+
+**Decision:** Use **one Next.js (App Router) + TypeScript project** for both. Next.js Route Handlers run in Node on the user's machine, so they get full `fs` / `child_process` access, while React handles the UI. The user runs one command (`npm start`). That starts the server and opens their browser. This also matches the conventions already in `config/EXAMPLE - *.ts` (Next.js metadata, Tailwind-style tokens).
+
+**Target OS for V1: Windows 10/11** (the lead's machine). All OS-specific code sits behind a `platform/` adapter interface, so macOS/Linux can be added later without touching the UI or the API routes.
+
+---
+
+## 2. Safety Principles (Non-Negotiable for Every Feature)
+
+"Safely, without messing up the computer" is the product's main promise. Every phase below follows these rules:
+
+1. **Scanning is read-only.** Looking never changes anything.
+2. **No permanent deletes.** Files are moved to the **Recycle Bin**, never unlinked. The single exception is "Empty Recycle Bin", which needs an explicit, typed confirmation (see Open Questions).
+3. **Protected-path guard.** One server-side module (`pathGuard`) must approve every path before any write or delete. It hard-blocks system locations (`C:\Windows`, `Program Files*`, `ProgramData` except known cache folders, the user-profile root, drive roots, anything outside the scanned roots, and symlink/junction targets). The guard is unit-tested heavily, and the UI cannot bypass it.
+4. **Safety rating on every suggestion.** Each cleanup item is tagged **Safe** (regenerable caches/temp), **Review** (user files such as old Downloads or large videos), or **Protected** (shown for information only, with no delete button).
+5. **Preview before action.** Every change goes through a Review step that lists exactly what will happen and how much space it frees.
+6. **Reversible system changes only.** Speed Up only makes changes that can be undone with one click (e.g., disabling a startup item uses the same `StartupApproved` registry flag Windows Task Manager uses). There are no "registry cleaners", no service tweaks, and no driver changes.
+7. **No admin rights by default.** The app runs as the normal user. Anything that would need elevation is shown as information only in V1.
+8. **Activity log.** Every action (what, when, bytes freed, undo info) is appended to a local log the user can see in Settings.
+9. **Localhost lockdown.** The server binds to `127.0.0.1` only, checks the `Host` and `Origin` headers (this blocks DNS-rebinding and attacks from other sites), and requires a per-launch session token on every mutating API call.
+
+---
+
+## 3. Phases
+
+Each phase ends with something the lead can run and review.
+
+### Phase 0: Project Scaffolding
+- Initialize Next.js (App Router, TypeScript strict, Tailwind CSS, ESLint, Prettier) in the repo root.
+- Path aliases: `@config/*` → `config/*`, `@/*` → `src/*`.
+- Fill the empty `config/` files and add new ones (see §4). The `EXAMPLE - *.ts` files stay as style references.
+- `npm start` script: build if needed, start Next on `127.0.0.1:<APP_PORT>`, then open the default browser.
+- Test tooling: **Vitest** (unit) + **Playwright** (e2e).
+- A test-fixture generator that builds a fake "messy computer" folder tree in a temp directory, so cleanup code is never developed against real files.
+
+### Phase 1: App Shell and Design System
+- Light, clean, futuristic look: soft neutral background, glassy panels, one accent gradient, thin lines, generous spacing, subtle motion. All tokens (colors, radii, fonts, durations) live in `config/ui_config.ts`.
+- Left **sidebar** with Clean Up / Speed Up / Settings, an active indicator, collapse-to-icons, and a disk-space mini meter at the bottom.
+- Responsive layout: on narrow windows the sidebar becomes an icon rail, and on very narrow ones a top bar.
+- Shared components: `Panel`, `StatCard`, `DataTable` (sort/filter/virtualized), `SafetyBadge`, `SizeBar`, `ConfirmDialog`, `ReviewDrawer`, `Toast`, `EmptyState`, `ProgressRing`.
+- All UI strings come from `config/ui_text.ts`.
+
+### Phase 2: Local Server Foundation (the Safety Core)
+- `src/server/security/`: Host/Origin checks + session-token middleware (Next.js `middleware.ts`).
+- `src/server/safety/pathGuard.ts`: protected-path rules, normalization, symlink/junction resolution. **100% unit-test coverage required.**
+- `src/server/actions/recycle.ts`: move-to-Recycle-Bin via the `trash` package, with per-item results (moved / skipped-in-use / blocked-by-guard).
+- `src/server/log/activityLog.ts`: append-only JSONL in the app-data folder (`%APPDATA%\ComputerOptimizer\`).
+- `src/server/platform/`: an `PlatformAdapter` interface + `windows.ts` implementation (drives, known folders, startup items, power plans, recycle bin info). It shells out to PowerShell with **fixed, parameterized scripts only**, never with string-built commands from user input.
+- `src/server/settings/store.ts`: settings JSON in the app-data folder, merged over defaults from `config/settings_defaults.ts`.
+
+### Phase 3: Clean Up
+**Server**
+- **Scan engine** (`src/server/scan/`): walks the chosen roots with `fs.opendir` in a worker thread, with bounded concurrency. It skips the protected paths and the user's exclusions, never follows junctions, and is tolerant of permission errors. It builds an in-memory size tree plus a "largest files" heap. It streams progress (files seen, bytes, current folder) to the UI via **Server-Sent Events** and can be cancelled.
+- **Category detectors** (`src/server/scan/categories/`): each one returns items with a size and a safety rating:
+  - Temp files (`%TEMP%`, `C:\Windows\Temp` read-only/info): **Safe**, older than N hours only
+  - Browser caches (Chrome, Edge, Firefox, Brave cache dirs; never profiles, cookies, or passwords): **Safe**
+  - App caches on a curated allowlist (e.g., npm/yarn/pnpm caches, crash dumps, thumbnail cache): **Safe**
+  - Recycle Bin contents (size + item count): emptying needs explicit confirmation
+  - Old Downloads (not opened in X days, configurable): **Review**
+  - Large files (≥ configurable threshold): **Review**
+  - Installers/archives in Downloads/Desktop (`.exe`, `.msi`, `.zip`, `.iso`): **Review**
+- Endpoints: `GET /api/drives`, `POST /api/scan` (start), `GET /api/scan/:id/events` (SSE), `GET /api/scan/:id/tree?path=`, `GET /api/scan/:id/files?filters…`, `GET /api/cleanup/suggestions`, `POST /api/cleanup/execute`.
+
+**UI** (detail in `App UI Architecture.md`)
+- **Overview** tab: a drive usage card per drive, a "reclaimable space" headline, and category cards with size and safety badge.
+- **Explore** tab: a folder breakdown (treemap + drill-down breadcrumb list).
+- **Large Files** tab: a filterable, sortable, virtualized table (size, type, age, location, safety), with multi-select.
+- **Review & Clean** drawer: the exact list of items, total space to free, and a "Move to Recycle Bin" button. Afterwards it shows a results summary (freed / skipped / blocked) and a link to the Activity log.
+
+### Phase 4: Speed Up
+All changes here are reversible or read-only.
+- **System snapshot:** CPU, memory, disk free, uptime, and top resource users. Uses the `systeminformation` package and refreshes every few seconds while visible.
+- **Startup Apps manager:** lists items from HKCU/HKLM `Run` keys and the Startup folders, with publisher, an estimated impact, and an enabled state. Users can toggle enabled/disabled through the `StartupApproved` flag (HKCU items in V1; HKLM items need admin, so those are shown as info only). Toggles are logged and can be undone.
+- **Heavy Processes:** a live list of the top CPU/RAM user processes. "End task" appears only for processes owned by the current user that are not on a critical-process denylist (e.g., `explorer.exe`, `csrss`, `svchost`, security software). Ending a task needs a confirmation.
+- **Quick Wins checklist:** rule-based recommendations, each linking to the right action:
+  - Uptime > N days → suggest a restart (info only)
+  - System drive < X% free → link to Clean Up
+  - Many high-impact startup items → link to Startup Apps
+  - Power plan is "Power saver" on a plugged-in desktop → offer to switch to Balanced (reversible)
+  - Temp/cache bloat > threshold → one-click "Clean safe items" (goes through the same Review drawer)
+- Endpoints: `GET /api/system/snapshot`, `GET /api/startup`, `POST /api/startup/:id/toggle`, `GET /api/processes`, `POST /api/processes/:pid/end`, `GET /api/power`, `POST /api/power`, `GET /api/speedup/recommendations`.
+
+### Phase 5: Settings
+- **General:** theme (Light / Dark / System; Light is the default), size units (GB vs GiB), and whether the app opens the browser automatically.
+- **Scanning:** default scan roots, an excluded-folders list, the large-file threshold, the "old download" age, and whether to include hidden files.
+- **Safety:** confirmation strictness, and viewing the built-in protected list (read-only) and user-added protected folders.
+- **Activity History:** the log table with an undo where possible (re-enable a startup item, restore the power plan; files point to the Recycle Bin).
+- **About:** version, data folder location, and a "Reset settings" button.
+
+### Phase 6: Hardening and Testing
+- Unit: pathGuard, category detectors (against fixtures), the size-tree builder, recommendation rules, settings merge.
+- Integration: API routes against the fixture tree (scan → suggest → execute → verify the files landed in the Recycle Bin and protected files were untouched).
+- Security: requests with a bad Host / Origin / token are rejected.
+- E2E (Playwright): navigation, scan flow, review-and-clean flow on fixtures, startup toggle with a mocked adapter.
+- Performance: scanning a ~1M-file tree should stay responsive (worker thread, virtualized tables, throttled SSE).
+- Manual QA pass on the real machine with **scan only**, before any real clean.
+
+### Phase 7: Documentation
+- Create `docs/dev_notes/Features/1 - Clean Up.md`, `2 - Speed Up.md`, `3 - Settings.md`, `4 - Safety & Local Server.md` as each feature is built.
+- Keep the Software / UI architecture docs and the Full Description in sync.
+
+---
+
+## 4. Planned Config Files (Config Paradigm)
+
+| File | Holds |
+|---|---|
+| `config/app_config.ts` | App name, host (`127.0.0.1`), port, app-data folder name, SSE throttle, refresh intervals |
+| `config/site_metadata.ts` | Page title, description, theme color, color scheme |
+| `config/ui_config.ts` | Design tokens (colors, gradients, radii, spacing, fonts, motion), sidebar items, layout breakpoints |
+| `config/ui_text.ts` | Every user-facing string |
+| `config/cleanup_config.ts` | Category definitions, known cache paths, protected paths, file-type groups, safety rules |
+| `config/speedup_config.ts` | Critical-process denylist, recommendation thresholds, power plan GUIDs |
+| `config/settings_defaults.ts` | Default user settings |
+| `config/external_links.ts` | Any outbound links (help, repo) |
+
+No `.env` values are needed for V1, because everything is local and non-secret. If that changes, `.env.example` will be updated and you'll be told.
+
+---
+
+## 5. Key Dependencies
+
+| Package | Why |
+|---|---|
+| `next`, `react`, `typescript`, `tailwindcss` | App + UI |
+| `systeminformation` | CPU/RAM/disk/process stats without custom native code |
+| `trash` | Moves files to the Recycle Bin (cross-platform) |
+| `@tanstack/react-table` + `@tanstack/react-virtual` | Large, fast, filterable tables |
+| `zod` | Validating every API input on the server |
+| `open` | Launching the browser on `npm start` |
+| `vitest`, `@playwright/test` | Tests |
+
+The treemap will be a small custom SVG/canvas component (squarified layout) to keep the bundle light. A charting library can be added only if it's needed.
+
+---
+
+## 6. Open Questions for the Lead
+
+1. **OS scope:** Is Windows-only for V1 OK? (The adapter design keeps macOS/Linux open for later.)
+2. **Empty Recycle Bin:** It's the only irreversible action. Should it be in V1 (behind a typed confirmation), or left out?
+3. **Admin features:** OK to keep anything needing elevation (HKLM startup items, `C:\Windows\Temp`, Windows Update cache) as info-only in V1?
+4. **Distribution:** For now the user runs `npm start` from the repo. Later we could package it as a single executable (see Future Features). Is that fine for now?
+5. **Default theme:** The description says "light-weight, clean, futuristic". The plan defaults to a **light** theme with a dark option. Agreed?
+
+---
+
+## 7. Suggested Build Order and Checkpoints
+
+1. Phase 0 + 1 → **Checkpoint A:** the shell runs, navigation works, the look is approved.
+2. Phase 2 → **Checkpoint B:** the safety core and security are tested (no UI yet).
+3. Phase 3 → **Checkpoint C:** a full Clean Up run on the fixture tree, then a read-only scan of the real machine.
+4. Phase 4 → **Checkpoint D:** Speed Up works on the real machine (toggle + undo verified).
+5. Phase 5 + 6 + 7 → **Checkpoint E:** V1 complete.
