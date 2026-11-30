@@ -1,0 +1,12 @@
+node_modules
+.next
+out
+coverage
+test-results
+playwright-report
+package-lock.json
+docs
+CLAUDE.md
+# Next.js rewrites tsconfig.json in its own format during builds.
+tsconfig.json
+config/EXAMPLE - *.ts

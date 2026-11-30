@@ -1,6 +1,29 @@
 # App Software Architecture
 
-*Last updated: 2026-11-30 · Status: Planned (see `Plans/1 - Initial Development Plan.md`). Nothing is built yet. Update this as code lands.*
+*Last updated: 2026-11-30 · Status: **Phase 0 (scaffolding) built**. Later phases are still planned (see `Plans/1 - Initial Development Plan.md`). Update this as code lands.*
+
+## 0. What Exists Today (Phase 0)
+
+| Area | Files | Notes |
+|---|---|---|
+| Toolchain | `package.json`, `tsconfig.json`, `next.config.ts`, `postcss.config.mjs`, `eslint.config.mjs`, `.prettierrc.json` | Next.js 16 (App Router), React 19, TypeScript (strict, `noUncheckedIndexedAccess`), Tailwind CSS 4, ESLint (next core-web-vitals + TS), Prettier. ESM (`"type": "module"`). Node ≥ 22.12. |
+| Path aliases | `tsconfig.json`, `vitest.config.ts` | `@/*` → `src/*`, `@config/*` → `config/*`. `config/EXAMPLE - *.ts` are style references only, excluded from type-checking and linting. |
+| Config | `config/app_config.ts`, `site_metadata.ts`, `ui_config.ts`, `ui_text.ts`, `external_links.ts` | Host/port, launcher behaviour, page metadata, theme tokens (dark default + light), fonts, all UI/launcher strings. |
+| Theming | `src/lib/themeVars.ts`, `src/app/layout.tsx`, `src/app/globals.css` | Theme tokens from `ui_config.ts` → `--co-*` CSS variables set on `<html>` (plus `data-theme`) → mapped to Tailwind tokens (`bg-surface`, `text-muted`, `from-accent`…) in `globals.css`. Colour values never live in CSS or components. System font stacks only, so it works offline. |
+| UI | `src/app/page.tsx` | Placeholder landing panel. Replaced by the app shell in Phase 1. |
+| Launcher | `scripts/launch.ts` (run with `tsx`) | `npm start`: checks the port is free, using both a connect probe and a bind probe. The connect probe is needed because on Windows another program on `0.0.0.0:<port>` doesn't block binding `127.0.0.1:<port>`. It rebuilds when anything in `LAUNCHER.buildInputs` is newer than `.next/BUILD_ID` (or with `--rebuild`), runs `next start -H 127.0.0.1 -p 4710`, waits until it responds, then opens the browser (unless `--no-open`). `npm run dev`: the same, but runs `next dev` and skips the build. Ctrl+C stops the server. |
+| Tests | `vitest.config.ts`, `playwright.config.ts`, `tests/` | `npm test` runs the Vitest unit/integration tests. `npm run test:e2e` runs the Playwright tests (the dev server starts and stops automatically). |
+| Fixture | `tests/fixtures/makeMessyTree.ts` | Builds a fake Windows layout (Windows, Program Files, ProgramData, Users/TestUser/AppData/…, Downloads, Videos…) in a `co-fixture-*` temp folder. It includes old/recent temp files, browser caches, browser credential files, app caches, installers, archives, large files, and a junction into the fake `Windows` folder. Every file is tagged with its expected safety rating (`safe`/`review`/`protected`/`ignored`) for the Phase 3 detector tests. `cleanup()` refuses to delete anything except its own temp folder and removes the junction before deleting recursively. |
+
+### npm scripts
+| Script | Does |
+|---|---|
+| `npm start` | Production launch (build if stale → serve → open browser) |
+| `npm run dev` | Dev launch with hot reload |
+| `npm run build` | `next build` |
+| `npm run lint` / `typecheck` / `format` / `format:check` | Code quality |
+| `npm test` / `test:watch` | Vitest |
+| `npm run test:e2e` | Playwright (one-time setup: `npx playwright install chromium`) |
 
 ## 1. High-Level Shape
 

@@ -45,7 +45,14 @@ A web page in a browser is sandboxed. It cannot list folders, measure disk usage
 
 Each phase ends with something the lead can run and review.
 
-### Phase 0: Project Scaffolding
+### Phase 0: Project Scaffolding ✅ Done (2026-11-30)
+> **Built as planned, with these changes:**
+> - The app runs on port **4710**, not 3000, so it doesn't collide with other local Next.js dev servers.
+> - TypeScript is pinned to **6.0.x**, because typescript-eslint (used by Next's ESLint config) doesn't support TS 7 yet.
+> - Fonts are system font stacks, so the app works fully offline.
+>
+> See `App Software Architecture.md` §0 for what exists.
+
 - Initialize Next.js (App Router, TypeScript strict, Tailwind CSS, ESLint, Prettier) in the repo root.
 - Path aliases: `@config/*` → `config/*`, `@/*` → `src/*`.
 - Fill the empty `config/` files and add new ones (see §4). The `EXAMPLE - *.ts` files stay as style references.

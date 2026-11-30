@@ -1,0 +1,35 @@
+@import 'tailwindcss';
+
+/*
+ * Colour and font VALUES live in config/ui_config.ts and are set on <html> as --co-* variables
+ * by src/app/layout.tsx. This file only maps those variables onto Tailwind tokens.
+ */
+@theme inline {
+  --color-background: var(--co-background);
+  --color-background-glow: var(--co-background-glow);
+  --color-surface: var(--co-surface);
+  --color-surface-border: var(--co-surface-border);
+  --color-text: var(--co-text);
+  --color-muted: var(--co-text-muted);
+  --color-accent: var(--co-accent);
+  --color-accent-alt: var(--co-accent-alt);
+  --font-sans: var(--co-font-sans);
+  --font-mono: var(--co-font-mono);
+}
+
+html,
+body {
+  height: 100%;
+}
+
+body {
+  background-color: var(--co-background);
+  background-image: radial-gradient(
+    ellipse 80% 60% at 50% -10%,
+    var(--co-background-glow),
+    transparent
+  );
+  color: var(--co-text);
+  font-family: var(--co-font-sans);
+  -webkit-font-smoothing: antialiased;
+}
