@@ -7,8 +7,9 @@ import { APP_TEXT, NAV_TEXT } from '@config/ui_text';
 import { cn } from '@/lib/cn';
 import { sectionForPath } from '@/lib/sections';
 import { Icon } from '@/components/ui/icons';
-import { DriveGauge, type DriveUsage } from './DriveGauge';
+import { DriveGauge } from './DriveGauge';
 import { useSidebarCollapsed } from './useSidebarCollapsed';
+import { useSystemDrive } from './useSystemDrive';
 import { WaferMark } from './WaferMark';
 
 // Text that is visible only when the full sidebar is showing (lg+, not collapsed).
@@ -21,7 +22,8 @@ const LABEL_HIDDEN = 'max-lg:sr-only lg:group-data-[collapsed=true]:sr-only';
  *   sm .. lg  icon rail
  *   >= lg     full sidebar, collapsible to the rail
  */
-export function Sidebar({ drive }: { drive: DriveUsage | null }) {
+export function Sidebar() {
+  const drive = useSystemDrive();
   const pathname = usePathname();
   const active = sectionForPath(pathname);
   const [collapsed, toggleCollapsed] = useSidebarCollapsed();
@@ -89,7 +91,8 @@ export function Sidebar({ drive }: { drive: DriveUsage | null }) {
       <div className="mt-auto hidden flex-col gap-5 sm:flex">
         <div className="flex justify-center px-5 lg:justify-start lg:group-data-[collapsed=true]:justify-center">
           <DriveGauge
-            usage={drive}
+            usage={drive.status === 'ready' ? drive.usage : null}
+            unavailable={drive.status === 'unavailable'}
             textClassName="hidden lg:block lg:group-data-[collapsed=true]:hidden"
           />
         </div>

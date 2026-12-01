@@ -7,7 +7,7 @@
 The frame every screen lives in, and the visual language the whole app speaks.
 
 - **Sidebar** on the left with the three sections: **Clean up**, **Speed up**, **Settings**. The current section is marked with an accent bar and a highlighted icon.
-- **Drive gauge** at the bottom of the sidebar. It's a vertical tube that fills with an iridescent "silicon wafer" gradient up to how full the system drive is, and shows used / total / free. The free-space text turns amber above 85% full and red above 95%. Clicking it opens Clean up. Until the local server provides drive data (Phase 2/3), it shows "Drive usage appears after the first scan".
+- **Drive gauge** at the bottom of the sidebar. It's a vertical tube that fills with an iridescent "silicon wafer" gradient up to how full the system drive is, and shows used / total / free. The free-space text turns amber above 85% full and red above 95%. Clicking it opens Clean up. Since Phase 2 it reads real data from the local server (`useSystemDrive` → `/api/drives`). It shows "Reading drive usage…" while loading and "Drive usage is unavailable right now" if Windows doesn't answer.
 - **Collapse toggle** (wide screens only) shrinks the sidebar to an icon rail. The choice is remembered in the browser.
 - **Section header** on every section: a large title, a one-line description, optional actions (e.g. **Scan**), and **tabs**. Tabs live in the URL (`?tab=large-files`), so Back/Forward and bookmarks work. An unknown tab falls back to the first one.
 - **Empty states** explain what each tab will show and how to get there. Every tab currently shows one, because the features behind them arrive in Phases 3–5.
@@ -68,7 +68,9 @@ Switching theme is just changing the `data-theme` attribute on `<html>`.
 | `src/components/shell/AppShell.tsx` | Skip link, `ToastProvider`, Sidebar + `<main id="content">`. Rendered by the root layout. |
 | `src/components/shell/Sidebar.tsx` | Responsive nav. Uses CSS-only breakpoints plus a `data-collapsed` attribute. Labels become `sr-only` in rail mode so links keep their names. |
 | `src/components/shell/useSidebarCollapsed.ts` | `useSyncExternalStore` over localStorage, so server render and hydration never mismatch. |
-| `src/components/shell/DriveGauge.tsx` | The gauge. Takes `DriveUsage | null`. |
+| `src/components/shell/DriveGauge.tsx` | The gauge. Takes `DriveUsage | null` (null = loading) and `unavailable`. |
+| `src/components/shell/useSystemDrive.ts` | Reads the system drive from `/api/drives` once per page load (Phase 2). |
+| `src/components/shell/SessionTokenMeta.tsx` | Puts the session token in `<head>` (Phase 2; see Feature 2). |
 | `src/components/shell/WaferMark.tsx` | Logo SVG. |
 | `src/components/shell/SectionHeader.tsx` | Title, description, actions, and URL tabs (links with `aria-current`). |
 | `src/components/shell/SectionView.tsx` | Header plus the tab's content, or its empty state. Pages pass `content={{ tabId: <Node/> }}` as features land. |
@@ -97,6 +99,5 @@ Switching theme is just changing the `data-theme` attribute on `<html>`.
 - **E2E:** `tests/e2e/smoke.spec.ts` covers the home redirect, sidebar navigation with `aria-current`, URL tabs with fallback, the theme switch persisting across pages, and the phone top bar.
 
 ## Known Limits / Next
-- The drive gauge has no data until Phase 2/3 adds the drives API.
 - The **Scan** button is disabled with an inline reason until Phase 3.
 - Theme choice lives in localStorage. Phase 5 moves it into settings stored by the local server.

@@ -8,13 +8,21 @@
  * Flags (see LAUNCHER.flags in config/app_config.ts): --dev, --rebuild, --no-open.
  */
 import { spawn } from 'node:child_process';
+import { randomBytes } from 'node:crypto';
 import { existsSync, readdirSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import net from 'node:net';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import open from 'open';
-import { APP_HOST, APP_PORT, APP_URL, LAUNCHER } from '../config/app_config';
+import {
+  APP_HOST,
+  APP_PORT,
+  APP_URL,
+  LAUNCHER,
+  SESSION_TOKEN_BYTES,
+  SESSION_TOKEN_ENV,
+} from '../config/app_config';
 import { LAUNCHER_TEXT } from '../config/ui_text';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -45,8 +53,16 @@ function buildIsStale(): boolean {
   return LAUNCHER.buildInputs.some((p) => newestMtime(path.join(ROOT, p)) > builtAt);
 }
 
+// A fresh secret for this launch only. The UI must send it on every change; other programs
+// and websites can't know it.
+const SESSION_TOKEN = randomBytes(SESSION_TOKEN_BYTES).toString('base64url');
+
 function runNext(nextArgs: string[]) {
-  return spawn(process.execPath, [NEXT_BIN, ...nextArgs], { cwd: ROOT, stdio: 'inherit' });
+  return spawn(process.execPath, [NEXT_BIN, ...nextArgs], {
+    cwd: ROOT,
+    stdio: 'inherit',
+    env: { ...process.env, [SESSION_TOKEN_ENV]: SESSION_TOKEN },
+  });
 }
 
 /** True if something already accepts connections on APP_HOST:APP_PORT. */

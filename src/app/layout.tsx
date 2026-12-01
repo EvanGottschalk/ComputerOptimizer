@@ -14,6 +14,7 @@ import {
 } from '@config/site_metadata';
 import { DEFAULT_THEME, THEME_ATTRIBUTE } from '@config/ui_config';
 import { AppShell } from '@/components/shell/AppShell';
+import { SessionTokenMeta } from '@/components/shell/SessionTokenMeta';
 import { themeInitScript } from '@/lib/themeScript';
 import { themeCss } from '@/lib/themeVars';
 import './globals.css';
@@ -38,6 +39,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
       <head>
         <style>{themeCss()}</style>
         <script dangerouslySetInnerHTML={{ __html: themeInitScript() }} />
+        <SessionTokenMeta />
       </head>
       <body>
         <AppShell>{children}</AppShell>

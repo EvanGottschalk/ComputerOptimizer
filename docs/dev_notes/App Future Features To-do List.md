@@ -26,3 +26,4 @@
 - [ ] Optional elevated mode with a clear per-action admin prompt.
 - [ ] Export a scan report (CSV / HTML).
 - [ ] Localization (the strings already live in `config/ui_text.ts`).
+- [ ] Rotate / trim `activity.jsonl` once it grows large (it's append-only and unbounded in V1).

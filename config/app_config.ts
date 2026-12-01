@@ -21,8 +21,69 @@ export const ALLOWED_HOSTNAMES = ['127.0.0.1', 'localhost'] as const;
 // Holds settings.json and activity.jsonl (Phase 2).
 export const APP_DATA_FOLDER_NAME = 'ComputerOptimizer';
 
-// Header that carries the per-launch session token on mutating API calls (Phase 2).
+// Header that carries the per-launch session token on mutating API calls.
 export const SESSION_TOKEN_HEADER = 'X-CO-Token';
+
+// The launcher generates a fresh random token on every launch and hands it to the server
+// through this environment variable. It is NOT a .env value: it changes every run.
+export const SESSION_TOKEN_ENV = 'CO_SESSION_TOKEN';
+export const SESSION_TOKEN_BYTES = 32;
+// <meta name="…"> that carries the token into the page so the browser UI can send it back.
+export const SESSION_TOKEN_META = 'co-session-token';
+
+// Optional override for the data folder (settings + activity log). Used by tests so they
+// never touch the real %APPDATA%. Documented in .env.example.
+export const DATA_DIR_ENV = 'CO_DATA_DIR';
+
+// Files inside the data folder.
+export const DATA_FILES = {
+  settings: 'settings.json',
+  activity: 'activity.jsonl',
+} as const;
+
+// Security checks applied by src/proxy.ts to every request.
+export const SECURITY = {
+  // Methods that never change anything and so don't need the session token.
+  safeMethods: ['GET', 'HEAD', 'OPTIONS'],
+  // URL scheme the UI is served on (used to build the allowed Origin values).
+  scheme: 'http',
+  // Sec-Fetch-Site values the server accepts. 'none' = typed in the address bar / bookmark.
+  allowedFetchSites: ['same-origin', 'none'],
+  // Prefix of the JSON API.
+  apiPrefix: '/api/',
+} as const;
+
+// API routes the UI calls (src/app/api/*).
+export const API_ROUTES = {
+  health: '/api/health',
+  drives: '/api/drives',
+  recycleBin: '/api/recycle-bin',
+  settings: '/api/settings',
+  activity: '/api/activity',
+} as const;
+
+// Reading Windows system information (src/server/platform).
+export const PLATFORM = {
+  // Fixed PowerShell scripts, relative to the project root (process.cwd()).
+  scriptsDir: 'src/server/platform/scripts',
+  // Executables are called by absolute path under %SystemRoot% so PATH can't redirect them.
+  powershellRelPath: 'System32/WindowsPowerShell/v1.0/powershell.exe',
+  defaultSystemRoot: 'C:\\Windows',
+  scriptTimeoutMs: 20_000,
+  maxOutputBytes: 8 * 1024 * 1024,
+  // Short server-side cache so a burst of page loads doesn't start a burst of PowerShells.
+  cacheMs: {
+    drives: 5_000,
+    knownFolders: 60_000,
+    recycleBin: 5_000,
+  },
+} as const;
+
+// Activity log reading.
+export const ACTIVITY = {
+  defaultPageSize: 50,
+  maxPageSize: 500,
+} as const;
 
 // Launcher behaviour (scripts/launch.ts).
 export const LAUNCHER = {

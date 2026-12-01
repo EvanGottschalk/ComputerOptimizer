@@ -17,10 +17,13 @@ export interface DriveUsage {
  */
 export function DriveGauge({
   usage,
+  unavailable = false,
   textClassName,
   tall = false,
 }: {
+  /** null while loading (or when unavailable). */
   usage: DriveUsage | null;
+  unavailable?: boolean;
   textClassName?: string;
   tall?: boolean;
 }) {
@@ -31,9 +34,11 @@ export function DriveGauge({
 
   if (!usage) {
     return (
-      <div className="flex items-end gap-3">
+      <div className="flex items-end gap-3" aria-busy={!unavailable}>
         <div className={cn(tube, 'border border-dashed border-line-strong bg-transparent')} />
-        <p className={cn('text-xs leading-snug text-faint', textClassName)}>{GAUGE_TEXT.noData}</p>
+        <p className={cn('text-xs leading-snug text-faint', textClassName)}>
+          {unavailable ? GAUGE_TEXT.unavailable : GAUGE_TEXT.noData}
+        </p>
       </div>
     );
   }

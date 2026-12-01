@@ -13,8 +13,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         {APP_TEXT.skipToContent}
       </a>
       <div className="min-h-dvh sm:flex">
-        {/* Drive data arrives with the local server (Phase 2/3); until then the gauge shows its empty state. */}
-        <Sidebar drive={null} />
+        <Sidebar />
         <main id="content" className="min-w-0 flex-1">
           {children}
         </main>

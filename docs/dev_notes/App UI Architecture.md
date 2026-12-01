@@ -1,6 +1,6 @@
 # App UI Architecture
 
-*Last updated: 2026-11-30 · Status: **Shell, navigation, tabs, and shared overlays are built (Phase 1).** Every tab currently shows its empty state, and the section content below is still planned. Update this as screens are built.*
+*Last updated: 2026-11-30 · Status: **Shell, navigation, tabs, and shared overlays are built (Phase 1). The drive gauge shows live data (Phase 2).** Every tab currently shows its empty state, and the section content below is still planned. Update this as screens are built.*
 
 ## 1. Layout (built)
 
@@ -24,7 +24,7 @@
 - **Sidebar** (persistent, sticky):
   - The wafer logo and app name (links to `/clean-up`).
   - The three section links. The active one gets an accent bar, a highlighted icon, and `aria-current`.
-  - The **drive gauge**: a vertical thin-film tube for the system drive. Clicking it goes to Clean up › Overview. It shows an empty state until there is drive data.
+  - The **drive gauge**: a vertical thin-film tube for the system drive, using real data from `/api/drives` (read once per page load by `useSystemDrive`). Clicking it goes to Clean up › Overview. While loading it shows "Reading drive usage…"; if the read fails it shows "Drive usage is unavailable right now".
   - The collapse toggle (≥ 1024px only, remembered in localStorage).
 - **Responsive:**
   - ≥ 1024px: full sidebar (248px), collapsible to the rail.

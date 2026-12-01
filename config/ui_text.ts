@@ -24,7 +24,8 @@ export const NAV_TEXT = {
 
 // Drive gauge at the bottom of the sidebar.
 export const GAUGE_TEXT = {
-  noData: 'Drive usage appears after the first scan',
+  noData: 'Reading drive usage…',
+  unavailable: 'Drive usage is unavailable right now',
   used: (used: string, total: string) => `${used} of ${total} used`,
   free: (free: string) => `${free} free`,
   ariaLabel: (drive: string, percent: number) => `Drive ${drive} is ${percent}% full`,
@@ -211,4 +212,39 @@ export const LAUNCHER_TEXT = {
     `Port ${port} is already in use. Close the other program using it, or change APP_PORT in config/app_config.ts.`,
   timeout: 'The server did not start in time.',
   openFailed: (url: string) => `Could not open the browser automatically. Open ${url} manually.`,
+} as const;
+
+// Messages the local server returns in JSON errors. The UI shows them in toasts.
+export const SERVER_TEXT = {
+  forbidden: {
+    'bad-host': 'Request refused: it was not addressed to this app.',
+    'bad-origin': 'Request refused: it came from another website.',
+    'cross-site': 'Request refused: it came from another website.',
+    'missing-token': 'Request refused: the page is out of date. Reload it and try again.',
+    'bad-token': 'Request refused: the page is out of date. Reload it and try again.',
+  },
+  invalidInput: 'The request was not valid.',
+  invalidJson: 'The request body was not valid JSON.',
+  internal: 'Something went wrong in the local server. Details are in its console window.',
+  platformFailed: 'Windows did not return the requested information.',
+} as const;
+
+// Why the pathGuard refused to touch a path. Shown in cleanup results and the activity log.
+export const GUARD_REASON_TEXT = {
+  'invalid-path': 'Not a valid Windows path',
+  'not-absolute': 'Not a full path',
+  'network-path': 'Network and device paths are never cleaned',
+  'drive-root': 'A whole drive is never cleaned',
+  'system-location': 'Part of Windows or installed programs',
+  'contains-protected': 'Contains protected system or personal folders',
+  'profile-root': 'Your user folder itself is never cleaned',
+  'other-user': 'Belongs to another user on this computer',
+  'protected-name': 'Browser passwords, keys or other protected data',
+  'protected-extension': 'A key or password file',
+  'app-location': "Part of ComputerOptimizer's own files",
+  'user-protected': 'Inside a folder you protected in Settings',
+  'outside-allowed': 'Outside the scanned folders',
+  'not-found': 'No longer exists',
+  link: 'A shortcut link (junction or symlink) to somewhere else',
+  unreadable: 'Windows would not let the app read it',
 } as const;

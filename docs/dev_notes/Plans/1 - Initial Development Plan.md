@@ -60,7 +60,7 @@ Each phase ends with something the lead can run and review.
 - Test tooling: **Vitest** (unit) + **Playwright** (e2e).
 - A test-fixture generator that builds a fake "messy computer" folder tree in a temp directory, so cleanup code is never developed against real files.
 
-### Phase 1: App Shell and Design System ✅ Done (2026-11-30). Awaiting Checkpoint A review.
+### Phase 1: App Shell and Design System ✅ Done (2026-11-30). Checkpoint A approved.
 > **Built as planned, with these changes:**
 > - The look has a concrete concept, **"Cleanroom"**:
 >   - slate background with a UV-periwinkle accent
@@ -79,7 +79,17 @@ Each phase ends with something the lead can run and review.
 - Shared components: `Panel`, `StatCard`, `DataTable` (sort/filter/virtualized), `SafetyBadge`, `SizeBar`, `ConfirmDialog`, `ReviewDrawer`, `Toast`, `EmptyState`, `ProgressRing`.
 - All UI strings come from `config/ui_text.ts`.
 
-### Phase 2: Local Server Foundation (the Safety Core)
+### Phase 2: Local Server Foundation (the Safety Core) ✅ Done (2026-11-30). Awaiting Checkpoint B review.
+> **Built as planned, with these changes:**
+> - The proxy lives at **`src/proxy.ts`**: with a `src/` folder, Next expects it there, not at the repo root. It also checks `Sec-Fetch-Site`. A link from another site may *open* a page, but other sites may never call the API.
+> - The launcher generates the session token and passes it to the server in an environment variable. The page receives it in a `<meta>` tag rendered per request.
+> - The platform adapter does the **reads** now: drives, known folders, Recycle Bin info, startup items, power plans. The two **changes** (toggling a startup item, switching the power plan) come with Phase 4, which uses them.
+> - `ProgramData` is fully protected, with no cache exceptions. Anything there needs admin rights, which V1 doesn't use.
+> - Five read-only API routes exist already (`/api/health`, `/api/drives`, `/api/recycle-bin`, `/api/settings`, `/api/activity`). The sidebar **drive gauge now shows real data**.
+> - Moving to the Recycle Bin calls `trash` with `glob: false`, so a file named like a pattern (`[draft]*.txt`) can never match other files.
+>
+> See `Features/2 - Safety Core and Local Server.md`.
+
 - `src/server/security/`: Host/Origin checks + session-token check, wired in through Next.js **`proxy.ts`** (Next 16 renamed `middleware.ts` to `proxy.ts`).
 - `src/server/safety/pathGuard.ts`: protected-path rules, normalization, symlink/junction resolution. **100% unit-test coverage required.**
 - `src/server/actions/recycle.ts`: move-to-Recycle-Bin via the `trash` package, with per-item results (moved / skipped-in-use / blocked-by-guard).
@@ -135,7 +145,9 @@ All changes here are reversible or read-only.
 - Manual QA pass on the real machine with **scan only**, before any real clean.
 
 ### Phase 7: Documentation
-- Create `docs/dev_notes/Features/1 - Clean Up.md`, `2 - Speed Up.md`, `3 - Settings.md`, `4 - Safety & Local Server.md` as each feature is built.
+- Create a `docs/dev_notes/Features/` doc as each feature is built, numbered in build order:
+  - Already written: `1 - App Shell and Design System.md` and `2 - Safety Core and Local Server.md`.
+  - Still to come: Clean Up, Speed Up, Settings.
 - Keep the Software / UI architecture docs and the Full Description in sync.
 
 ---
@@ -149,11 +161,11 @@ All changes here are reversible or read-only.
 | `config/ui_config.ts` | Design tokens (colors, gradients, radii, spacing, fonts, motion), sidebar items, layout breakpoints |
 | `config/ui_text.ts` | Every user-facing string |
 | `config/cleanup_config.ts` | Category definitions, known cache paths, protected paths, file-type groups, safety rules |
-| `config/speedup_config.ts` | Critical-process denylist, recommendation thresholds, power plan GUIDs |
+| `config/speedup_config.ts` | Critical-process denylist, recommendation thresholds, power plan GUIDs (Phase 4) |
 | `config/settings_defaults.ts` | Default user settings |
 | `config/external_links.ts` | Any outbound links (help, repo) |
 
-No `.env` values are needed for V1, because everything is local and non-secret. If that changes, `.env.example` will be updated and you'll be told.
+No `.env` values are needed for V1, because everything is local and non-secret. `.env.example` documents one optional override, `CO_DATA_DIR` (where settings and the activity log live). Tests use it so they never touch `%APPDATA%`.
 
 ---
 
