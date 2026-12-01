@@ -12,10 +12,13 @@ import {
   SITE_VIEWPORT_INITIAL_SCALE,
   SITE_VIEWPORT_WIDTH,
 } from '@config/site_metadata';
-import { DEFAULT_THEME, THEME_ATTRIBUTE } from '@config/ui_config';
+import { connection } from 'next/server';
+import { THEME_ATTRIBUTE } from '@config/ui_config';
 import { AppShell } from '@/components/shell/AppShell';
 import { SessionTokenMeta } from '@/components/shell/SessionTokenMeta';
-import { themeInitScript } from '@/lib/themeScript';
+import { defaultSettings } from '@/lib/settingsSchema';
+import { serverTheme, themeInitScript } from '@/lib/themeScript';
+import { services } from '@/server/services';
 import { themeCss } from '@/lib/themeVars';
 import './globals.css';
 
@@ -32,17 +35,25 @@ export const viewport: Viewport = {
   colorScheme: SITE_COLOR_SCHEME,
 };
 
-export default function RootLayout({ children }: { children: ReactNode }) {
+export default async function RootLayout({ children }: { children: ReactNode }) {
+  // Saved settings (theme, size units) are read here so the first paint is already right.
+  await connection();
+  const settings = await services()
+    .settings.load()
+    .catch(() => defaultSettings());
+  const pref = settings.general.theme;
+  const initScript = themeInitScript(pref);
+
   return (
     // suppressHydrationWarning: the init script may switch the theme attribute before React loads.
-    <html lang={SITE_LANG} {...{ [THEME_ATTRIBUTE]: DEFAULT_THEME }} suppressHydrationWarning>
+    <html lang={SITE_LANG} {...{ [THEME_ATTRIBUTE]: serverTheme(pref) }} suppressHydrationWarning>
       <head>
         <style>{themeCss()}</style>
-        <script dangerouslySetInnerHTML={{ __html: themeInitScript() }} />
+        {initScript && <script dangerouslySetInnerHTML={{ __html: initScript }} />}
         <SessionTokenMeta />
       </head>
       <body>
-        <AppShell>{children}</AppShell>
+        <AppShell initialSettings={settings}>{children}</AppShell>
       </body>
     </html>
   );

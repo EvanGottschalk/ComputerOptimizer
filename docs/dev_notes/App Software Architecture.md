@@ -1,6 +1,6 @@
 # App Software Architecture
 
-*Last updated: 2026-11-30 · Status: **Phases 0 (scaffolding), 1 (app shell and design system), 2 (safety core and local server), 3 (Clean Up) and 4 (Speed Up) are built**. Later phases are still planned (see `Plans/1 - Initial Development Plan.md`). Update this as code lands.*
+*Last updated: 2026-11-30 · Status: **Phases 0 (scaffolding), 1 (app shell and design system), 2 (safety core and local server), 3 (Clean Up), 4 (Speed Up) and 5 (Settings) are built**. Later phases are still planned (see `Plans/1 - Initial Development Plan.md`). Update this as code lands.*
 
 > **Next.js 16 notes that affect later phases**
 > - `middleware.ts` has been renamed to **`proxy.ts`**. With a `src/` folder it lives at **`src/proxy.ts`**.
@@ -11,6 +11,16 @@
 > **TanStack Table is v9:** use `useTable` with an explicit `tableFeatures({...})` registry. The package ships agent guidance in `node_modules/@tanstack/react-table/skills/`.
 
 ## 0. What Exists Today
+
+### Phase 5: Settings
+See `Features/5 - Settings.md` for the full description.
+
+| Area | Files | Notes |
+|---|---|---|
+| Settings everywhere | `src/app/layout.tsx`, `src/components/shell/SettingsProvider.tsx`, `src/lib/themeScript.ts`, `src/lib/format.ts` (`setSizeUnits`) | The layout reads settings on the server (theme rendered with no flash). The provider applies theme and size units app-wide. |
+| Server | `src/app/api/settings/{route,reset/route}.ts`, `src/app/api/about/route.ts`, `src/server/settings/folders.ts`, `src/server/scan/views.ts` (`isStale`) | Folder checks; reset is logged; the about view includes the built-in protected list; `stale` scans; cleaning uses today's guard. |
+| UI | `src/components/settings/*`, `src/app/settings/page.tsx`, `ConfirmDialog` (`typeToConfirm`) | General / Scanning / Safety / Activity / About |
+| Launcher | `scripts/launch.ts` | Honours `general.autoOpenBrowser` from `settings.json` |
 
 ### Phase 4: Speed Up
 See `Features/4 - Speed Up.md` for the full description.
@@ -242,15 +252,18 @@ All inputs are validated with zod. All non-GET calls require the session token. 
 | POST | `/api/processes/:pid/end` ✅ | End a non-critical user process (`{ name }` re-checked) |
 | GET / POST | `/api/power` ✅ | Read / set the power plan → `{ activityId }` |
 | GET | `/api/speedup/recommendations` ✅ | Quick Wins rules output |
-| GET / PUT | `/api/settings` ✅ | Read / update settings (PUT = partial patch) |
-| GET | `/api/activity` ✅ | Activity log (paged: `?limit=&before=`) |
+| GET / PUT | `/api/settings` ✅ | Read / update settings (PUT = partial patch; folder lists checked) |
+| POST | `/api/settings/reset` ✅ | Back to defaults (logged) |
+| GET | `/api/about` ✅ | Version, folders, built-in protected list |
+| GET | `/api/activity` ✅ | Activity log (paged: `?limit=&before=`), with `undone` / `canUndo` |
 | POST | `/api/activity/:id/undo` ✅ | Undo a reversible action (once) |
 
 ## 5. Client Data Flow
 - Pages are client components that fetch through `lib/apiClient.ts` (built). It adds the token to changes and throws `ApiError` with the server's message, which pages show in toasts.
 - `CleanUpProvider` (`src/components/cleanup/CleanUpContext.tsx`) subscribes to SSE with `EventSource` and holds the scan, suggestions and review drawer for all Clean up tabs.
 - Live panels (snapshot, processes, quick wins) use `usePolling(load, interval)` (`src/hooks/usePolling.ts`) with the intervals in `SPEEDUP_POLL` (`config/speedup_config.ts`). They pause while the tab is hidden.
-- Scan results and settings are kept in a small React context so the sidebar disk meter and the Speed Up recommendations can reuse them.
+- **Settings** are read by the root layout on the server and held by `SettingsProvider` (`useSettings()`) for every screen.
+- Scan results live in `CleanUpProvider`. Speed Up's quick wins read the latest scan on the server instead.
 
 ## 6. Testing
 - **Vitest:** pathGuard (exhaustive), detectors against fixtures, sizeTree, recommendation rules, settings merge, security checks.

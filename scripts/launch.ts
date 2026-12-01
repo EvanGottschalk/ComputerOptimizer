@@ -9,16 +9,20 @@
  */
 import { spawn } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { existsSync, readdirSync, statSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync, statSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import net from 'node:net';
+import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import open from 'open';
 import {
+  APP_DATA_FOLDER_NAME,
   APP_HOST,
   APP_PORT,
   APP_URL,
+  DATA_DIR_ENV,
+  DATA_FILES,
   LAUNCHER,
   PROTECTED_PIDS_ENV,
   SESSION_TOKEN_BYTES,
@@ -32,7 +36,27 @@ const NEXT_BIN = createRequire(import.meta.url).resolve('next/dist/bin/next');
 const args = new Set(process.argv.slice(2));
 const isDev = args.has(LAUNCHER.flags.dev);
 const forceRebuild = args.has(LAUNCHER.flags.rebuild);
-const shouldOpen = LAUNCHER.autoOpenBrowser && !args.has(LAUNCHER.flags.noOpen);
+/**
+ * Settings › General › "Open the browser when the app starts". Read straight from
+ * settings.json (the server isn't running yet); anything unreadable means the default.
+ */
+function savedAutoOpen(): boolean {
+  const dataDir = process.env[DATA_DIR_ENV]?.trim()
+    ? path.resolve(process.env[DATA_DIR_ENV]!)
+    : path.join(
+        process.env.APPDATA ?? path.join(os.homedir(), 'AppData', 'Roaming'),
+        APP_DATA_FOLDER_NAME,
+      );
+  try {
+    const saved = JSON.parse(readFileSync(path.join(dataDir, DATA_FILES.settings), 'utf8'));
+    const value = saved?.general?.autoOpenBrowser;
+    return typeof value === 'boolean' ? value : LAUNCHER.autoOpenBrowser;
+  } catch {
+    return LAUNCHER.autoOpenBrowser;
+  }
+}
+
+const shouldOpen = savedAutoOpen() && !args.has(LAUNCHER.flags.noOpen);
 
 /** Newest modification time (ms) of any file under `target`, skipping ignored folders. */
 function newestMtime(target: string): number {

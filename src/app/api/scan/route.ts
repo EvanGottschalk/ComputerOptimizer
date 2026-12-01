@@ -4,7 +4,7 @@ import { SCAN_REQUEST } from '@config/app_config';
 import { SERVER_TEXT } from '@config/ui_text';
 import { errorResponse, handle, HTTP_STATUS, json } from '@/server/http';
 import { normalizeWindowsPath } from '@/server/safety/pathGuard';
-import { summaryView } from '@/server/scan/views';
+import { isStale, summaryView } from '@/server/scan/views';
 import { defaultScanRoots, services } from '@/server/services';
 
 const bodySchema = z.object({
@@ -14,8 +14,10 @@ const bodySchema = z.object({
 /** The latest scan (running or finished), or { scan: null }. */
 export function GET() {
   return handle(async () => {
-    const scan = services().scans.latest();
-    return json({ scan: scan ? summaryView(scan) : null });
+    const { scans, settings } = services();
+    const scan = scans.latest();
+    if (!scan) return json({ scan: null });
+    return json({ scan: summaryView(scan, isStale(scan, await settings.load())) });
   });
 }
 

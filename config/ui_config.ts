@@ -18,9 +18,6 @@ export const DEFAULT_THEME: ThemeName = 'dark';
 // Attribute on <html> that records the active theme.
 export const THEME_ATTRIBUTE = 'data-theme';
 
-// localStorage key for the theme picked in the design preview (Settings persists it from Phase 5).
-export const THEME_STORAGE_KEY = 'co-theme';
-
 // Every theme must define the same keys. camelCase keys become kebab-case CSS vars
 // (e.g. textMuted -> --co-text-muted).
 export const THEMES = {
@@ -199,6 +196,12 @@ export const PROGRESS_RING = {
 
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
+
+// Settings screens (src/components/settings).
+export const SETTINGS_UI = {
+  activityPageSize: 50,
+  activityTimeFormat: { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' },
+} as const;
 
 // Speed up screens (src/components/speedup).
 export const SPEEDUP_UI = {

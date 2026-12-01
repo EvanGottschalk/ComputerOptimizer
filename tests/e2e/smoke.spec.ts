@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { SITE_NAME } from '../../config/site_metadata';
 import { PREVIEW_ROUTE, SECTIONS, THEME_ATTRIBUTE } from '../../config/ui_config';
-import { NAV_TEXT, PREVIEW_TEXT, SECTION_TEXT } from '../../config/ui_text';
+import { NAV_TEXT, PREVIEW_TEXT, SECTION_TEXT, SETTINGS_TEXT } from '../../config/ui_text';
 
 test('home redirects to Clean up in the dark theme', async ({ page }) => {
   await page.goto('/');
@@ -32,19 +32,24 @@ test('tabs are driven by the URL and fall back to the first tab', async ({ page 
   await expect(
     page.getByRole('link', { name: SECTION_TEXT.settings.tabs.activity.label }),
   ).toHaveAttribute('aria-current', 'page');
-  await expect(page.getByText(SECTION_TEXT.settings.tabs.activity.emptyTitle)).toBeVisible();
 
   await page.goto(`${SECTIONS.settings.href}?tab=bogus`);
-  await expect(page.getByText(SECTION_TEXT.settings.tabs.general.emptyTitle)).toBeVisible();
+  await expect(
+    page.getByRole('link', { name: SECTION_TEXT.settings.tabs.general.label }),
+  ).toHaveAttribute('aria-current', 'page');
+  await expect(
+    page.getByRole('heading', { name: SETTINGS_TEXT.general.theme.label }),
+  ).toBeVisible();
 });
 
-test('design preview switches theme and remembers it', async ({ page }) => {
+test('design preview tries the other theme without saving it', async ({ page }) => {
   await page.goto(PREVIEW_ROUTE);
   await expect(page.getByRole('heading', { level: 1 })).toHaveText(PREVIEW_TEXT.title);
   await page.getByRole('radio', { name: PREVIEW_TEXT.themes.light }).click();
   await expect(page.locator('html')).toHaveAttribute(THEME_ATTRIBUTE, 'light');
+  // The app's theme is saved in Settings only, so other pages stay on the saved one.
   await page.goto(SECTIONS.cleanUp.href);
-  await expect(page.locator('html')).toHaveAttribute(THEME_ATTRIBUTE, 'light');
+  await expect(page.locator('html')).toHaveAttribute(THEME_ATTRIBUTE, 'dark');
 });
 
 test('narrow screens get a top bar with every section', async ({ page }) => {

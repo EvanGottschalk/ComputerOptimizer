@@ -7,12 +7,37 @@ import type {
   TreeEntryView,
   TreeView,
 } from '@/lib/scanTypes';
+import type { Settings } from '@/lib/settingsSchema';
 import { nodePath, type DirNode } from './tree';
 import { visibleCategories, visibleLargeFiles, type Scan, type ScanResult } from './scanManager';
 
-export function summaryView(scan: Scan): ScanSummaryView {
+const MIB = 1024 * 1024;
+const sameList = (a: readonly string[], b: readonly string[]) =>
+  a.length === b.length &&
+  [...a]
+    .map((x) => x.toLowerCase())
+    .sort()
+    .join('\n') ===
+    [...b]
+      .map((x) => x.toLowerCase())
+      .sort()
+      .join('\n');
+
+/** True when the scan settings it used no longer match the current ones. */
+export function isStale(scan: Scan, current: Settings): boolean {
+  const ctx = scan.context;
+  return (
+    ctx.settings.largeFileThresholdBytes !== current.scanning.largeFileThresholdMb * MIB ||
+    ctx.settings.oldDownloadDays !== current.scanning.oldDownloadDays ||
+    !sameList(ctx.excluded, current.scanning.excludedFolders) ||
+    !sameList(ctx.guard.userProtected, current.safety.protectedFolders)
+  );
+}
+
+export function summaryView(scan: Scan, stale = false): ScanSummaryView {
   const { files, folders, bytes, errors, currentPath } = scan.progress;
   return {
+    stale,
     id: scan.id,
     roots: scan.roots,
     status: scan.status,

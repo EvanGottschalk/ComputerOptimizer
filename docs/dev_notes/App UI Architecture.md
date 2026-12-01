@@ -1,6 +1,6 @@
 # App UI Architecture
 
-*Last updated: 2026-11-30 · Status: **Shell, navigation, tabs, and shared overlays are built (Phase 1). The drive gauge shows live data (Phase 2). Clean Up (Phase 3) and Speed Up (Phase 4) are built.** Settings tabs still show their empty states. Update this as screens are built.*
+*Last updated: 2026-11-30 · Status: **Shell, navigation, tabs, and shared overlays are built (Phase 1). The drive gauge shows live data (Phase 2). Clean Up (Phase 3), Speed Up (Phase 4) and Settings (Phase 5) are built.** Update this as screens are built.*
 
 ## 1. Layout (built)
 
@@ -111,13 +111,20 @@ Details are in `Features/4 - Speed Up.md`.
   - **End task** shows only for eligible apps and goes through the Confirm dialog: danger tone, "cannot be undone", focus on Cancel.
   - *No user column:* owner lookups need admin rights.
 
-### 3.3 Settings
-- **General:** theme, size units, auto-open browser.
-- **Scanning:** default roots, excluded folders, large-file threshold, old-download age, include hidden files.
-  - Changes here mark the current scan as "stale" and show a banner in Clean Up.
-- **Safety:** the built-in protected list (read-only) and user-protected folders (add/remove).
-- **Activity:** the log table. Rows with an undo token show **Undo**. File rows note that files are in the Recycle Bin. This tab is linked from the Review results and from toasts.
-- **About:** version, data folder path, **Reset settings** (confirm dialog).
+### 3.3 Settings — built (Phase 5)
+Details are in `Features/5 - Settings.md`. Every setting saves as soon as it changes (toast "Saved."). Rows are a label and explanation on the left, the control on the right (stacked on phones).
+
+- **General:** theme (Dark / Light / Match Windows), size units (like Windows / like drive makers), open the browser on start (switch).
+- **Scanning:** default scan locations and folders to skip (folder lists with Add / Remove), large-file size (MB), old-download age (days).
+  - Changes mark the current scan as out of date, and Clean Up's Overview shows a reminder with **Scan again**.
+  - *"Include hidden files" was dropped* (see the feature doc).
+- **Safety:** your protected folders (folder list), confirmation (Standard / Strict: type "move" for your own files), and the built-in protected list (read-only chips).
+- **Activity:** the history, newest first.
+  - **Undo** on changes that can still be undone. Undone entries are marked.
+  - Cleanups expand to list items and reasons.
+  - **Show older** pages back.
+  - Linked from the Review results.
+- **About:** version, data folder, install folder, **Reset settings** (confirm dialog, recorded in Activity).
 
 ## 4. Cross-Cutting UI Elements
 

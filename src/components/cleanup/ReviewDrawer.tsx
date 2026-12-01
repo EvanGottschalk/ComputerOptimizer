@@ -19,6 +19,7 @@ import { Drawer } from '@/components/ui/Drawer';
 import { Icon } from '@/components/ui/icons';
 import { SafetyBadge } from '@/components/ui/SafetyBadge';
 import { useToast } from '@/components/ui/Toast';
+import { useSettings } from '@/components/shell/SettingsProvider';
 import type { ReviewRequest } from './CleanUpContext';
 
 const text = CLEANUP_TEXT.review;
@@ -60,6 +61,7 @@ export function ReviewDrawer({
   const chosenBytes = chosen.reduce((s, i) => s + i.bytes, 0);
   const chosenReview = chosen.filter((i) => i.safety === 'review').length;
   const hasBrowserItems = items.some((i) => i.category === 'browserCache');
+  const strict = useSettings().settings.safety.confirmStrictness === 'strict';
 
   const toggle = (id: string) =>
     setSelected((prev) => {
@@ -193,6 +195,8 @@ export function ReviewDrawer({
           </>
         }
         confirmLabel={text.move}
+        // Settings › Safety › strict: your own files need a typed confirmation.
+        typeToConfirm={strict && chosenReview > 0 ? text.confirmWord : undefined}
         onConfirm={move}
         onCancel={() => setConfirming(false)}
       />

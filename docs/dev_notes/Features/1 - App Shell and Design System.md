@@ -11,7 +11,7 @@ The frame every screen lives in, and the visual language the whole app speaks.
 - **Collapse toggle** (wide screens only) shrinks the sidebar to an icon rail. The choice is remembered in the browser.
 - **Section header** on every section: a large title, a one-line description, optional actions (e.g. **Scan**), and **tabs**. Tabs live in the URL (`?tab=large-files`), so Back/Forward and bookmarks work. An unknown tab falls back to the first one.
 - **Empty states** explain what each tab will show and how to get there. Every tab currently shows one, because the features behind them arrive in Phases 3–5.
-- **Themes:** Dark (default) and Light. The theme can be tried on the design preview page; Settings › General takes this over in Phase 5. A saved choice is applied before the first paint, so there is no flash.
+- **Themes:** Dark (default), Light, and Match Windows, chosen in Settings › General. Since Phase 5 the saved choice is rendered by the server, so there's no flash. The design preview's switch only previews.
 - **Responsive layout:**
   - Phones (< 640px): a top bar with the logo and section icons.
   - Tablets (640–1023px): an icon rail.
@@ -50,7 +50,7 @@ The concept is the dust-free room where chips are made: precise, calm, procedura
 2. `src/lib/themeVars.ts › themeCss()` turns them into one stylesheet:
    - `:root{--co-…}` for the tokens
    - `:root[data-theme="dark"]{…}` and `:root[data-theme="light"]{…}` for the colours
-3. `src/app/layout.tsx` injects that stylesheet in `<head>`, along with `themeInitScript()` (`src/lib/themeScript.ts`), which applies a saved theme before paint.
+3. `src/app/layout.tsx` injects that stylesheet in `<head>`. It also renders `data-theme` from the saved settings, and for "Match Windows" adds `themeInitScript(pref)` (`src/lib/themeScript.ts`), which resolves it before paint.
 4. `src/app/globals.css` maps the variables to Tailwind tokens (`bg-panel`, `text-muted`, `border-line`, `rounded-panel`, …) and defines a few named styles: `.type-title`, `.type-heading`, `.film`, `.gauge-fill`, and the dialog/drawer/toast animations.
 
 Switching theme is just changing the `data-theme` attribute on `<html>`.
@@ -100,4 +100,3 @@ Switching theme is just changing the `data-theme` attribute on `<html>`.
 
 ## Known Limits / Next
 - The **Scan** button is disabled with an inline reason until Phase 3.
-- Theme choice lives in localStorage. Phase 5 moves it into settings stored by the local server.

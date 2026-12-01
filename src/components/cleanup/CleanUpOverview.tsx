@@ -22,7 +22,7 @@ export function CleanUpOverview() {
 }
 
 function Overview({ scan }: { scan: ScanSummaryView }) {
-  const { suggestions, openReview, version } = useCleanUp();
+  const { suggestions, openReview, version, startScan, starting } = useCleanUp();
   const drives = useDrives(version);
   if (!suggestions) return null;
 
@@ -38,6 +38,18 @@ function Overview({ scan }: { scan: ScanSummaryView }) {
 
   return (
     <div className="flex flex-col gap-10">
+      {scan.stale && (
+        <p
+          role="status"
+          className="-mb-4 flex flex-wrap items-center gap-3 rounded-control bg-review-soft px-4 py-3 text-sm text-review"
+        >
+          <Icon name="info" size="sm" />
+          <span className="flex-1">{text.stale}</span>
+          <Button size="sm" icon="scan" disabled={starting} onClick={() => startScan(scan.roots)}>
+            {CLEANUP_TEXT.scan.rescan}
+          </Button>
+        </p>
+      )}
       {/* The answer first: how much can go, safely. */}
       <section className="flex flex-col gap-6 lg:flex-row lg:items-end lg:justify-between">
         <div className="min-w-0">

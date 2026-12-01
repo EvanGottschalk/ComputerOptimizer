@@ -23,6 +23,8 @@ export interface ScanSummaryView {
   error: string | null;
   /** Size of everything scanned (after any cleanups). */
   totalBytes: number;
+  /** Scan settings changed since this scan ran: its suggestions may be out of date. */
+  stale: boolean;
 }
 
 export interface CleanupItemView {

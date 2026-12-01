@@ -17,7 +17,6 @@ export const SETTINGS_DEFAULTS = {
     excludedFolders: [] as string[],
     largeFileThresholdMb: 500,
     oldDownloadDays: 90,
-    includeHidden: false,
   },
   safety: {
     // Folders the user has added to the protected list (never cleaned).

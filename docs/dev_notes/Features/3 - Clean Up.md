@@ -122,6 +122,5 @@ All copy is in `CLEANUP_TEXT` (`config/ui_text.ts`). Layout values are in `CLEAN
 ## Known Limits / Next
 - OneDrive "online-only" files and **sparse** files (e.g. an emulator's 512 GB `userdata.img`) report their full size but use less disk. Node can't see those attributes, so a scan's total can exceed the drive's used space (971 GB on a 930 GB drive in the first real scan).
 - Browser tests create their fixture in the home folder (`~/co-fixture-*`, removed afterwards). Temp is inside AppData, where everything non-cache is Protected, so nothing could be selected there.
-- "Include hidden files" (Settings) has no effect yet. Phase 5 decides what it should mean, since AppData itself is hidden and must be scanned.
-- "Strict" confirmation (typing to confirm Review items) arrives with the Settings screen in Phase 5.
+- *(Resolved in Phase 5:* "Include hidden files" was dropped; "Strict" confirmation and the out-of-date scan reminder were built. See `5 - Settings.md`.)
 - Scan results live in memory. Restarting the app means scanning again.

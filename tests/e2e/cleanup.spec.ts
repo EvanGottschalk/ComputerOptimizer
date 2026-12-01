@@ -125,6 +125,10 @@ test('"Show the largest files here" filters Large files to that folder', async (
     .getByRole('list', { name: 'Contents by size' })
     .getByRole('button', { name: 'Open Videos' })
     .click();
+  // Wait until Explore is inside Videos, so the link points there.
+  await expect(
+    page.getByRole('navigation', { name: 'Scanned folders' }).getByRole('listitem').last(),
+  ).toHaveText(/Videos$/);
   await page.getByRole('link', { name: 'Show the largest files here' }).click();
   const grid = page.getByRole('grid', { name: 'Largest files' });
   await expect(grid.getByRole('row')).toHaveCount(2);

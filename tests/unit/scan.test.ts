@@ -211,6 +211,18 @@ describe.runIf(process.platform === 'win32')('scan of the messy fixture', () => 
     expect(again.counts.missing).toBe(ids.length);
   });
 
+  it('respects a folder protected after the scan, when given today’s guard', async () => {
+    const scan = scans.get(scanId)!;
+    const installers = categoriesView(scan.result!).find((c) => c.id === 'installers')!;
+    const desktopItem = installers.items.find((i) => i.name === 'OtherTool.msi')!;
+    const guard = {
+      ...context.guard,
+      userProtected: [path.join(profile, 'Desktop')],
+    };
+    const summary = (await scans.clean(scanId, [desktopItem.id], undefined, guard))!;
+    expect(summary.results[0]).toMatchObject({ outcome: 'blocked', reason: 'user-protected' });
+  });
+
   it('returns null when cleaning a scan that does not exist', async () => {
     expect(await scans.clean('nope', ['x'])).toBeNull();
   });

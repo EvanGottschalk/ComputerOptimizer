@@ -3,8 +3,14 @@ import { AGE_TEXT } from '@config/ui_text';
 
 export type SizeUnits = 'binary' | 'decimal';
 
+// The user's choice (Settings › General), set by the SettingsProvider.
+let currentUnits: SizeUnits = SIZE_UNITS.default;
+export function setSizeUnits(units: SizeUnits): void {
+  currentUnits = units;
+}
+
 /** 1536 -> "1.5 KB" (binary) / "1.5 KB" from 1500 (decimal). Negative/NaN treated as 0. */
-export function formatBytes(bytes: number, units: SizeUnits = SIZE_UNITS.default): string {
+export function formatBytes(bytes: number, units: SizeUnits = currentUnits): string {
   const { base, labels } = SIZE_UNITS[units];
   let value = Number.isFinite(bytes) && bytes > 0 ? bytes : 0;
   let i = 0;

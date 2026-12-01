@@ -10,7 +10,20 @@ export default defineConfig({
   fullyParallel: true,
   reporter: 'list',
   use: { baseURL: APP_URL, trace: 'on-first-retry' },
-  projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
+  projects: [
+    {
+      name: 'chromium',
+      use: { ...devices['Desktop Chrome'] },
+      testIgnore: /settings\.spec\.ts/,
+    },
+    // Changes saved settings that every page reads, so it runs after everything else.
+    {
+      name: 'settings',
+      use: { ...devices['Desktop Chrome'] },
+      testMatch: /settings\.spec\.ts/,
+      dependencies: ['chromium'],
+    },
+  ],
   // Playwright starts the dev server for the run and stops it afterwards.
   webServer: {
     command: `npm run dev -- ${LAUNCHER.flags.noOpen}`,

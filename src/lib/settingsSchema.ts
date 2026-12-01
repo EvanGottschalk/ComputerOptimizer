@@ -32,7 +32,6 @@ export const settingsSchema = z.object({
       .int()
       .min(SETTINGS_LIMITS.oldDownloadDays.min)
       .max(SETTINGS_LIMITS.oldDownloadDays.max),
-    includeHidden: z.boolean(),
   }),
   safety: z.object({
     protectedFolders: folderList,

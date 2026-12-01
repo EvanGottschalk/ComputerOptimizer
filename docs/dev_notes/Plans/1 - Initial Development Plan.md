@@ -126,7 +126,7 @@ Each phase ends with something the lead can run and review.
 - **Large Files** tab: a filterable, sortable, virtualized table (size, type, age, location, safety), with multi-select.
 - **Review & Clean** drawer: the exact list of items, total space to free, and a "Move to Recycle Bin" button. Afterwards it shows a results summary (freed / skipped / blocked) and a link to the Activity log.
 
-### Phase 4: Speed Up ✅ Done (2026-12-01). Awaiting Checkpoint D review.
+### Phase 4: Speed Up ✅ Done (2026-12-01). Checkpoint D approved.
 > **Built as planned, with these changes:**
 > - **No `systeminformation` package.** Readings come from Node (`os`, `fs.statfs`) and processes from one fixed `Get-Process` script. That's one dependency fewer, and fast enough to poll.
 > - **"End task" eligibility** is: your own Windows session, not on the critical list, and not the app itself. The pid is re-checked just before ending. (Owner lookups need admin rights or are slow.)
@@ -149,7 +149,16 @@ All changes here are reversible or read-only.
   - Temp/cache bloat > threshold → one-click "Clean safe items" (goes through the same Review drawer)
 - Endpoints: `GET /api/system/snapshot`, `GET /api/startup`, `POST /api/startup/:id/toggle`, `GET /api/processes`, `POST /api/processes/:pid/end`, `GET /api/power`, `POST /api/power`, `GET /api/speedup/recommendations`.
 
-### Phase 5: Settings
+### Phase 5: Settings ✅ Done (2026-12-01). Phases 6 and 7 come next.
+> **Built as planned, with these changes:**
+> - **The theme lives in the saved settings and is rendered by the server** (no localStorage). "System" is labelled "Match Windows" and follows it live. The design preview's switch now previews only.
+> - **"Include hidden files" was dropped:** Node can't see the hidden attribute, and AppData (where the caches are) is itself hidden.
+> - **"Confirmation strictness"** is *Standard* (one click) or *Strict* (type "move" for your own files).
+> - Changing scan settings marks the scan out of date (Clean up shows **Scan again**). Protected folders apply even to a scan already on screen.
+> - Settings save as you change them; there's no Save button.
+>
+> See `Features/5 - Settings.md`.
+
 - **General:** theme (Dark / Light / System; Dark is the default), size units (GB vs GiB), and whether the app opens the browser automatically.
 - **Scanning:** default scan roots, an excluded-folders list, the large-file threshold, the "old download" age, and whether to include hidden files.
 - **Safety:** confirmation strictness, and viewing the built-in protected list (read-only) and user-added protected folders.
@@ -166,8 +175,7 @@ All changes here are reversible or read-only.
 
 ### Phase 7: Documentation
 - Create a `docs/dev_notes/Features/` doc as each feature is built, numbered in build order:
-  - Already written: `1 - App Shell and Design System.md`, `2 - Safety Core and Local Server.md`, `3 - Clean Up.md`, and `4 - Speed Up.md`.
-  - Still to come: Settings.
+  - Written: `1 - App Shell and Design System.md`, `2 - Safety Core and Local Server.md`, `3 - Clean Up.md`, `4 - Speed Up.md`, and `5 - Settings.md`.
 - Keep the Software / UI architecture docs and the Full Description in sync.
 
 ---

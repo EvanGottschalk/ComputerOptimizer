@@ -1,13 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import {
-  DEFAULT_THEME,
-  THEME_ATTRIBUTE,
-  THEME_STORAGE_KEY,
-  THEMES,
-  type ThemeName,
-} from '@config/ui_config';
+import { DEFAULT_THEME, THEME_ATTRIBUTE, THEMES, type ThemeName } from '@config/ui_config';
 import { PREVIEW_TEXT } from '@config/ui_text';
 import { cn } from '@/lib/cn';
 
@@ -22,13 +16,15 @@ function subscribe(onChange: () => void) {
 const read = () =>
   (document.documentElement.getAttribute(THEME_ATTRIBUTE) ?? DEFAULT_THEME) as ThemeName;
 
-/** Dark/Light segmented control. Settings › General takes this over in Phase 5. */
+/**
+ * Dark/Light segmented control for trying the look on the design preview page only. It is not
+ * saved: the app's theme is chosen (and saved) in Settings › General.
+ */
 export function ThemeSwitch() {
   const theme = useSyncExternalStore(subscribe, read, () => DEFAULT_THEME);
 
   const choose = (name: ThemeName) => {
     document.documentElement.setAttribute(THEME_ATTRIBUTE, name);
-    window.localStorage.setItem(THEME_STORAGE_KEY, name);
   };
 
   return (

@@ -184,7 +184,16 @@ export function createScanManager(deps: ScanManagerDeps) {
     },
 
     /** Moves the chosen items to the Recycle Bin and updates the scan to match. */
-    async clean(id: string, itemIds: string[], log?: ActivityLog): Promise<RecycleSummary | null> {
+    /**
+     * `guard` lets the caller pass the guard as it is NOW (e.g. folders protected in Settings
+     * after the scan ran); by default the one from scan time is used.
+     */
+    async clean(
+      id: string,
+      itemIds: string[],
+      log?: ActivityLog,
+      guard?: GuardContext,
+    ): Promise<RecycleSummary | null> {
       const scan = scans.get(id);
       if (!scan?.result) return null;
       const result = scan.result;
@@ -200,7 +209,7 @@ export function createScanManager(deps: ScanManagerDeps) {
           path: entry?.path ?? '',
           bytes: entry?.bytes ?? 0,
         })),
-        { guard: scan.context.guard, log: log ?? deps.log(), mover: deps.mover },
+        { guard: guard ?? scan.context.guard, log: log ?? deps.log(), mover: deps.mover },
       );
       for (const r of summary.results) {
         if (r.outcome !== 'moved') continue;

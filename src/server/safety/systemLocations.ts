@@ -28,8 +28,17 @@ export function systemLocationsFromEnv(env: Env, appLocations: string[]): System
   const userProfile = envValue(env, 'USERPROFILE') ?? '';
   const usersRoot = userProfile ? win.dirname(userProfile) : win.join(systemDrive, 'Users');
 
+  // De-duplicate ignoring case (C:\WINDOWS from the environment = C:\Windows from the list).
+  const seen = new Set<string>();
+  const protectedRoots = [...fromEnv, ...driveFolders].filter((p) => {
+    const key = win.resolve(p).toLowerCase();
+    if (seen.has(key)) return false;
+    seen.add(key);
+    return true;
+  });
+
   return {
-    protectedRoots: [...new Set([...fromEnv, ...driveFolders])],
+    protectedRoots,
     userProfile,
     usersRoot,
     profileProtected: userProfile

@@ -297,17 +297,17 @@ describe('systemLocationsFromEnv', () => {
   it('reads variables case-insensitively and adds the fixed drive folders', () => {
     const loc = systemLocationsFromEnv(
       {
-        systemroot: 'C:\\Windows',
+        systemroot: 'C:\\WINDOWS',
         SYSTEMDRIVE: 'C:',
         USERPROFILE: 'C:\\Users\\Ann',
         ProgramData: '  ',
       },
       ['C:\\app'],
     );
-    expect(loc.protectedRoots).toContain('C:\\Windows');
+    expect(loc.protectedRoots).toContain('C:\\WINDOWS');
     expect(loc.protectedRoots).toContain('C:\\Program Files (x86)');
     expect(loc.protectedRoots).toContain('C:\\$Recycle.Bin');
-    expect(loc.protectedRoots.filter((p) => p === 'C:\\Windows')).toHaveLength(1);
+    expect(loc.protectedRoots.filter((p) => p.toLowerCase() === 'c:\\windows')).toHaveLength(1);
     expect(loc.userProfile).toBe('C:\\Users\\Ann');
     expect(loc.usersRoot).toBe('C:\\Users');
     expect(loc.profileProtected).toContain('C:\\Users\\Ann\\AppData\\Local\\Packages');

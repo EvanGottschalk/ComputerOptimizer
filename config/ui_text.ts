@@ -91,24 +91,24 @@ export const SECTION_TEXT = {
     tabs: {
       general: {
         label: 'General',
-        emptyTitle: 'General settings are not connected yet',
+        emptyTitle: 'General settings',
         emptyBody: 'Theme, size units, and whether the browser opens when the app starts.',
       },
       scanning: {
         label: 'Scanning',
-        emptyTitle: 'Scan settings are not connected yet',
+        emptyTitle: 'Scan settings',
         emptyBody:
           'Default locations, folders to skip, and what counts as a large file or an old download.',
       },
       safety: {
         label: 'Safety',
-        emptyTitle: 'Safety settings are not connected yet',
+        emptyTitle: 'Safety settings',
         emptyBody: 'The locations the app never touches, plus folders you add yourself.',
       },
       activity: {
         label: 'Activity',
-        emptyTitle: 'No activity yet',
-        emptyBody: 'Everything the app changes is recorded here, with an undo where possible.',
+        emptyTitle: 'The activity history could not be read',
+        emptyBody: 'Try again in a moment.',
       },
       about: {
         label: 'About',
@@ -128,7 +128,10 @@ export const SAFETY_TEXT = {
 
 // Shared component strings.
 export const COMPONENT_TEXT = {
-  confirm: { cancel: 'Cancel' },
+  confirm: {
+    cancel: 'Cancel',
+    typeToConfirm: (word: string) => `To confirm, type "${word}"`,
+  },
   drawer: { close: 'Close' },
   toast: { dismiss: 'Dismiss', regionLabel: 'Notifications' },
   table: {
@@ -236,6 +239,11 @@ export const SERVER_TEXT = {
     gone: 'That process has already closed.',
     failed: 'Windows did not let the app end this process.',
   },
+  badFolder: {
+    'not-a-path': (folder: string) =>
+      `"${folder}" is not a full folder path on this computer (for example C:\\Users\\You\\Videos).`,
+    'not-found': (folder: string) => `"${folder}" does not exist or is not a folder.`,
+  },
   scanNotFound: 'That scan is no longer available. Start a new scan.',
   scanNotReady: 'The scan has not finished yet.',
   badRoot: (root: string) => `"${root}" is not a folder on this computer that can be scanned.`,
@@ -298,6 +306,7 @@ export const CLEANUP_TEXT = {
     review: 'Review',
     openLargeFiles: 'Open Large files',
     nothingHere: 'Nothing found',
+    stale: 'Scan settings changed since this scan. Scan again to apply them.',
     unknownSize: 'Unknown',
   },
   categories: {
@@ -350,6 +359,8 @@ export const CLEANUP_TEXT = {
       n === '1' ? 'Move 1 item to the Recycle Bin?' : `Move ${n} items to the Recycle Bin?`,
     confirmBody: (size: string) =>
       `This frees about ${size}. You can restore anything from the Recycle Bin if you change your mind.`,
+    // The word typed to confirm in strict mode (Settings › Safety).
+    confirmWord: 'move',
     confirmReview: (n: string) =>
       n === '1'
         ? 'This includes 1 of your own files. Make sure you no longer need it.'
@@ -425,6 +436,122 @@ export const CLEANUP_TEXT = {
     reviewSelected: 'Review selected',
     selectionHint: 'Select files to review them. Protected files cannot be selected.',
     listLimit: (n: string, size: string) => `Showing the ${n} biggest files of ${size} or more.`,
+  },
+} as const;
+
+// The Settings section (Phase 5).
+export const SETTINGS_TEXT = {
+  saved: 'Saved.',
+  saving: 'Saving…',
+  general: {
+    theme: {
+      label: 'Theme',
+      description: 'How the app looks.',
+      options: { dark: 'Dark', light: 'Light', system: 'Match Windows' },
+    },
+    sizeUnits: {
+      label: 'Size units',
+      description: 'Windows counts 1 GB as 1,024 MB. Drive makers count it as 1,000 MB.',
+      options: { binary: 'Like Windows (1,024)', decimal: 'Like drive makers (1,000)' },
+    },
+    autoOpen: {
+      label: 'Open the browser when the app starts',
+      description: 'Takes effect the next time you run npm start.',
+    },
+  },
+  scanning: {
+    roots: {
+      label: 'What to scan by default',
+      description: 'Leave empty to scan your user folder.',
+      empty: 'Your user folder',
+    },
+    excluded: {
+      label: 'Folders to skip',
+      description: 'Never read while scanning, and never suggested for cleaning.',
+      empty: 'None',
+    },
+    largeFile: {
+      label: 'Large file size',
+      description: 'Files at least this big count as large files.',
+      unit: 'MB',
+    },
+    oldDownload: {
+      label: 'Old download age',
+      description: 'Downloads not opened or changed for this long count as old.',
+      unit: 'days',
+    },
+    staleNote: 'Changes apply to the next scan. Clean up shows a reminder until you scan again.',
+  },
+  safety: {
+    protected: {
+      label: 'Your protected folders',
+      description: 'Nothing inside these folders is ever moved, even if you select it.',
+      empty: 'None yet',
+    },
+    strictness: {
+      label: 'Confirmation',
+      description: 'How carefully the app checks before moving your own files.',
+      options: {
+        standard: 'Standard: confirm with one click',
+        strict: 'Strict: type a word to confirm your own files',
+      },
+    },
+    builtIn: {
+      label: 'Always protected',
+      description: 'Built in and cannot be changed. The app never touches these.',
+      locations: 'Locations',
+      names: 'Names, anywhere',
+      extensions: 'File types',
+    },
+  },
+  folders: {
+    add: 'Add',
+    addLabel: (list: string) => `Add a folder to ${list}`,
+    placeholder: 'C:\\Users\\You\\Videos\\Old',
+    remove: (folder: string) => `Remove ${folder}`,
+  },
+  activity: {
+    tableLabel: 'Activity',
+    empty: 'Nothing has been changed yet. Every change the app makes will be listed here.',
+    actions: {
+      recycle: (n: string) =>
+        n === '1' ? 'Moved 1 item to the Recycle Bin' : `Moved ${n} items to the Recycle Bin`,
+      'startup-toggle': (name: string, detail?: string) =>
+        detail === 'undo'
+          ? `Undid the startup change for ${name}`
+          : detail === 'enabled'
+            ? `Turned on ${name} at startup`
+            : `Turned off ${name} at startup`,
+      'power-plan': (name: string, detail?: string) =>
+        detail === 'undo' ? `Undid the switch to ${name}` : `Switched the power plan to ${name}`,
+      'process-end': (name: string) => `Ended ${name}`,
+      'settings-reset': () => 'Reset settings to defaults',
+    },
+    outcomes: {
+      done: 'Done',
+      partial: 'Partly done',
+      skipped: 'Skipped',
+      blocked: 'Blocked',
+      failed: 'Failed',
+    },
+    freed: (size: string) => `${size} freed`,
+    undo: 'Undo',
+    undone: 'Undone',
+    details: 'Show items',
+    hideDetails: 'Hide items',
+    more: 'Show older',
+    recycleNote: 'Moved files are in the Recycle Bin: restore them from there.',
+  },
+  about: {
+    version: 'Version',
+    dataDir: 'Settings and history are stored in',
+    installDir: 'The app runs from',
+    reset: 'Reset settings',
+    resetDescription: 'Puts every setting back to its default. Your activity history is kept.',
+    resetConfirmTitle: 'Reset all settings?',
+    resetConfirmBody:
+      'Theme, scan options and your protected folders go back to their defaults. Nothing on your computer is changed.',
+    resetDone: 'Settings reset to defaults.',
   },
 } as const;
 

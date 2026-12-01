@@ -54,9 +54,9 @@ Tools to make the computer feel faster, limited to safe, reversible changes.
 - **Processes:** see which running apps use the most CPU and memory, and end a misbehaving one. Critical system processes and security software are never offered for ending.
 
 ### 3. Settings
-- **General:** theme (dark by default, light optional), size units, whether the browser opens automatically.
-- **Scanning:** default locations to scan, folders to skip, what counts as a "large" file or an "old" download, and whether to include hidden files.
-- **Safety:** view the built-in protected locations, and add your own.
+- **General:** theme (dark by default; light, or match Windows), size units, whether the browser opens automatically.
+- **Scanning:** default locations to scan, folders to skip, and what counts as a "large" file or an "old" download.
+- **Safety:** view the built-in protected locations, add your own, and choose a stricter confirmation (type a word before moving your own files).
 - **Activity:** a history of everything the app has done (what, when, how much space), with **Undo** for reversible actions.
 - **About:** version, where the app keeps its settings, and resetting to defaults.
 

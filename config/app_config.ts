@@ -69,6 +69,8 @@ export const API_ROUTES = {
   drives: '/api/drives',
   recycleBin: '/api/recycle-bin',
   settings: '/api/settings',
+  settingsReset: '/api/settings/reset',
+  about: '/api/about',
   activity: '/api/activity',
   // Scans: GET = latest scan, POST = start one.
   scan: '/api/scan',
