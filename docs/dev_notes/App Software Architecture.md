@@ -1,6 +1,6 @@
 # App Software Architecture
 
-*Last updated: 2026-11-30 · Status: **Phases 0 (scaffolding), 1 (app shell and design system), 2 (safety core and local server) and 3 (Clean Up) are built**. Later phases are still planned (see `Plans/1 - Initial Development Plan.md`). Update this as code lands.*
+*Last updated: 2026-11-30 · Status: **Phases 0 (scaffolding), 1 (app shell and design system), 2 (safety core and local server), 3 (Clean Up) and 4 (Speed Up) are built**. Later phases are still planned (see `Plans/1 - Initial Development Plan.md`). Update this as code lands.*
 
 > **Next.js 16 notes that affect later phases**
 > - `middleware.ts` has been renamed to **`proxy.ts`**. With a `src/` folder it lives at **`src/proxy.ts`**.
@@ -11,6 +11,17 @@
 > **TanStack Table is v9:** use `useTable` with an explicit `tableFeatures({...})` registry. The package ships agent guidance in `node_modules/@tanstack/react-table/skills/`.
 
 ## 0. What Exists Today
+
+### Phase 4: Speed Up
+See `Features/4 - Speed Up.md` for the full description.
+
+| Area | Files | Notes |
+|---|---|---|
+| Server | `src/server/speedup/{snapshot,processes,changes,quickWins,api}.ts`, `config/speedup_config.ts` | Readings come from Node (`os`, `fs.statfs`). Processes have CPU % tracking and `canEnd` rules. Startup toggles and power plans are reversible, with exact undo. Quick wins are a pure rules function. |
+| Platform | `scripts/processes.ps1`, `scripts/set-startup-approved.ps1` (HKCU only, base64 args), `scripts/startup-items.ps1` (now with publisher + flag bytes), `setActivePowerPlan()` (`powercfg`) | The adapter gained `listProcesses`, `setStartupApproved` and `setPowerPlan`. |
+| API | `src/app/api/{system/snapshot,processes,processes/[pid]/end,startup,startup/[id]/toggle,power,speedup/recommendations,activity/[id]/undo}` | Reversible changes return `{ activityId }` for Undo. |
+| UI | `src/components/speedup/*`, `src/components/ui/Switch.tsx`, `src/hooks/usePolling.ts`, `src/app/speed-up/page.tsx` | Overview / Startup apps / Processes. |
+| Launcher | `scripts/launch.ts` | Passes `CO_PROTECTED_PIDS` (its own pids) so the app never offers to end itself. |
 
 ### Phase 3: Clean Up
 See `Features/3 - Clean Up.md` for the full description.
@@ -178,9 +189,11 @@ tests/
   - `recycleItems(items, { guard, log })` takes server-known `{ id, path, bytes }`. In Phase 3, the API maps the client's item IDs to these, so the client never sends raw paths.
   - It runs `assertMutable` on each item, then calls `trash` with `glob: false`, then checks each item on disk.
   - Outcomes are `moved | blocked | missing | in-use | failed`. Each run writes one activity entry.
-- `startupToggle.ts`: flips the HKCU `...\Explorer\StartupApproved\Run` (or `StartupFolder`) binary value: `02…` means enabled and `03…` means disabled. It saves the prior value for undo.
-- `power.ts`: reads and sets the active power scheme via `powercfg` (only to known GUIDs from config). It stores the previous scheme for undo.
-- `processEnd.ts`: ends a process only if it is owned by the current user and not in the critical-process denylist.
+- **Speed up changes (built, in `src/server/speedup/`):**
+  - `changes.ts › setStartupEnabled`: writes the HKCU `...\Explorer\StartupApproved\{Run,Run32,StartupFolder}` 12-byte flag (`02…` enabled, `03…` + FILETIME disabled). It saves the prior bytes for undo.
+  - `changes.ts › setPowerPlan`: switches via `powercfg /setactive` to a GUID Windows listed. It saves the previous plan for undo.
+  - `changes.ts › undoChange`: restores either of those, once.
+  - `processes.ts › endProcess`: ends a process only if it's in the user's session, not critical, and not the app itself, after re-checking that the pid still belongs to the same program.
 
 ### 3.5 Platform Adapter (`src/server/platform`)
 ```ts
@@ -222,21 +235,21 @@ All inputs are validated with zod. All non-GET calls require the session token. 
 | GET | `/api/scan/:id/suggestions` ✅ | Categories + Recycle Bin info (replaces the planned `/api/cleanup/suggestions`) |
 | POST | `/api/scan/:id/clean` ✅ | `{ itemIds[] }` → move to Recycle Bin, per-item results (replaces the planned `/api/cleanup/execute`) |
 | GET | `/api/recycle-bin` ✅ | Recycle Bin size + item count (info only; no emptying in V1) |
-| GET | `/api/system/snapshot` | CPU, RAM, disk, uptime, top processes |
-| GET | `/api/startup` | Startup items |
-| POST | `/api/startup/:id/toggle` | Enable/disable (reversible) |
-| GET | `/api/processes` | Live process list |
-| POST | `/api/processes/:pid/end` | End a non-critical user process |
-| GET / POST | `/api/power` | Read / set the power scheme |
-| GET | `/api/speedup/recommendations` | Quick Wins rules output |
+| GET | `/api/system/snapshot` ✅ | CPU, RAM, system drive, uptime (processes are separate) |
+| GET | `/api/startup` ✅ | Startup items |
+| POST | `/api/startup/:id/toggle` ✅ | Enable/disable (reversible) → `{ activityId }` |
+| GET | `/api/processes` ✅ | Live process list |
+| POST | `/api/processes/:pid/end` ✅ | End a non-critical user process (`{ name }` re-checked) |
+| GET / POST | `/api/power` ✅ | Read / set the power plan → `{ activityId }` |
+| GET | `/api/speedup/recommendations` ✅ | Quick Wins rules output |
 | GET / PUT | `/api/settings` ✅ | Read / update settings (PUT = partial patch) |
 | GET | `/api/activity` ✅ | Activity log (paged: `?limit=&before=`) |
-| POST | `/api/activity/:id/undo` | Undo a reversible action |
+| POST | `/api/activity/:id/undo` ✅ | Undo a reversible action (once) |
 
 ## 5. Client Data Flow
 - Pages are client components that fetch through `lib/apiClient.ts` (built). It adds the token to changes and throws `ApiError` with the server's message, which pages show in toasts.
 - `CleanUpProvider` (`src/components/cleanup/CleanUpContext.tsx`) subscribes to SSE with `EventSource` and holds the scan, suggestions and review drawer for all Clean up tabs.
-- Live panels (snapshot, processes) use `usePolling(interval)` with the intervals from `config/app_config.ts`, and pause when the tab is hidden.
+- Live panels (snapshot, processes, quick wins) use `usePolling(load, interval)` (`src/hooks/usePolling.ts`) with the intervals in `SPEEDUP_POLL` (`config/speedup_config.ts`). They pause while the tab is hidden.
 - Scan results and settings are kept in a small React context so the sidebar disk meter and the Speed Up recommendations can reuse them.
 
 ## 6. Testing
@@ -246,4 +259,4 @@ All inputs are validated with zod. All non-GET calls require the session token. 
 - Every test that touches the real system is read-only.
 
 ## 7. Key Dependencies
-`next`, `react`, `typescript`, `tailwindcss`, `systeminformation`, `trash`, `zod`, `@tanstack/react-table`, `@tanstack/react-virtual`, `open`, `vitest`, `@playwright/test`.
+`next`, `react`, `typescript`, `tailwindcss`, `trash`, `zod` (`systeminformation` was not needed), `@tanstack/react-table`, `@tanstack/react-virtual`, `open`, `vitest`, `@playwright/test`.

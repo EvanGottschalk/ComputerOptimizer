@@ -20,6 +20,7 @@ import {
   APP_PORT,
   APP_URL,
   LAUNCHER,
+  PROTECTED_PIDS_ENV,
   SESSION_TOKEN_BYTES,
   SESSION_TOKEN_ENV,
 } from '../config/app_config';
@@ -65,6 +66,8 @@ function runNext(nextArgs: string[]) {
       ...process.env,
       [SESSION_TOKEN_ENV]: SESSION_TOKEN,
       UV_THREADPOOL_SIZE: String(LAUNCHER.fileThreads),
+      // This launcher and the tsx process that started it: never offered for "End task".
+      [PROTECTED_PIDS_ENV]: `${process.pid},${process.ppid}`,
     },
   });
 }

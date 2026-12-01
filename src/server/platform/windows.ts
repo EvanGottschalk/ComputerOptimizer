@@ -1,11 +1,12 @@
 import { createHash } from 'node:crypto';
 import { z } from 'zod';
 import { PLATFORM } from '@config/app_config';
-import { runPowerShell } from './runPowerShell';
+import { runPowerShell, setActivePowerPlan } from './runPowerShell';
 import {
   driveSchema,
   knownFoldersSchema,
   powerPlanSchema,
+  processListSchema,
   rawStartupItemSchema,
   recycleBinInfoSchema,
   type PlatformAdapter,
@@ -61,5 +62,18 @@ export function createWindowsPlatform(): PlatformAdapter {
       }));
     },
     listPowerPlans: () => runPowerShell('power-plans', z.array(powerPlanSchema)),
+    listProcesses: () => runPowerShell('processes', processListSchema),
+    async setStartupApproved(key, name, base64) {
+      const b64 = (s: string) => Buffer.from(s, 'utf8').toString('base64');
+      await runPowerShell('set-startup-approved', z.object({ ok: z.literal(true) }), [
+        '-KeyB64',
+        b64(key),
+        '-NameB64',
+        b64(name),
+        '-ValueB64',
+        base64 ?? '',
+      ]);
+    },
+    setPowerPlan: (guid) => setActivePowerPlan(guid),
   };
 }

@@ -11,12 +11,16 @@ import { createSettingsStore, type SettingsStore } from './settings/store';
 import type { PlatformAdapter } from './platform/types';
 import { createWindowsPlatform } from './platform/windows';
 import { createScanManager, type ScanManager } from './scan/scanManager';
+import { createCpuTracker } from './speedup/processes';
+import os from 'node:os';
 
 interface Services {
   platform: PlatformAdapter;
   settings: SettingsStore;
   activity: ActivityLog;
   scans: ScanManager;
+  /** Turns successive process lists into CPU percentages. */
+  processCpu: ReturnType<typeof createCpuTracker>;
 }
 
 const MIB = 1024 * 1024;
@@ -35,6 +39,7 @@ export function services(): Services {
       platform,
       settings,
       activity,
+      processCpu: createCpuTracker(os.cpus().length),
       scans: createScanManager({
         log: () => activity,
         context: async (roots) => {

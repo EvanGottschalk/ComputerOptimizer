@@ -18,7 +18,9 @@ export default async function CleanUpPage({
   const params = await searchParams;
   const location = params[CLEANUP_UI.locationQueryKey];
   return (
-    <CleanUpProvider>
+    <CleanUpProvider
+      autoReviewSafe={params[CLEANUP_UI.reviewQueryKey] === CLEANUP_UI.reviewSafeValue}
+    >
       <SectionView
         section="cleanUp"
         requestedTab={params[TAB_QUERY_KEY]}

@@ -200,6 +200,22 @@ export const PROGRESS_RING = {
 const MIB = 1024 * 1024;
 const GIB = 1024 * MIB;
 
+// Speed up screens (src/components/speedup).
+export const SPEEDUP_UI = {
+  // Icon per Quick win (keys of ICONS in src/components/ui/icons.tsx).
+  quickWinIcons: {
+    restart: 'clock',
+    lowDisk: 'drive',
+    safeCleanup: 'cleanUp',
+    startupApps: 'speedUp',
+    heavyProcess: 'warning',
+    powerSaver: 'speedUp',
+  },
+  startupGrid: 'minmax(10rem,1.4fr) minmax(8rem,1fr) minmax(12rem,2fr) 9rem 7.5rem',
+  processesGrid: 'minmax(10rem,2fr) 6.5rem 6.5rem 7rem 8rem',
+  tableHeight: 560,
+} as const;
+
 // Clean up screens (src/components/cleanup).
 export const CLEANUP_UI = {
   // Icon per category card (keys of ICONS in src/components/ui/icons.tsx).
@@ -214,6 +230,10 @@ export const CLEANUP_UI = {
   },
   // URL query key for the Large files "in folder" filter (set from Explore).
   locationQueryKey: 'in',
+  // ?review=safe opens the "Review safe items" panel as soon as suggestions load
+  // (used by Speed up's Quick wins).
+  reviewQueryKey: 'review',
+  reviewSafeValue: 'safe',
   // Large files filters.
   sizeOptions: [0, 100 * MIB, 500 * MIB, 1 * GIB, 5 * GIB],
   // Days for the "not used for …" filter (labels in CLEANUP_TEXT.largeFiles.ageLabels).

@@ -65,24 +65,23 @@ export const SECTION_TEXT = {
   },
   speedUp: {
     title: 'Speed up',
-    description: 'Find what slows your computer down. Every change here can be undone.',
+    description:
+      'Find what slows your computer down. Changes here can be undone, except closing a running app.',
     tabs: {
       overview: {
         label: 'Overview',
-        emptyTitle: 'System readings are not connected yet',
-        emptyBody:
-          'This will show live processor, memory, and disk readings, plus a short list of fixes worth making.',
+        emptyTitle: 'System readings are unavailable right now',
+        emptyBody: 'Windows did not answer. Readings retry on their own every few seconds.',
       },
       startup: {
         label: 'Startup apps',
-        emptyTitle: 'Startup apps are not connected yet',
-        emptyBody:
-          'This will list the apps that launch when you sign in, so you can turn off the ones you do not need.',
+        emptyTitle: 'Startup apps could not be read',
+        emptyBody: 'Windows did not return the list. Try again in a moment.',
       },
       processes: {
         label: 'Processes',
-        emptyTitle: 'Processes are not connected yet',
-        emptyBody: 'This will show which running apps use the most processor time and memory.',
+        emptyTitle: 'Running apps could not be read',
+        emptyBody: 'Windows did not return the list. It retries on its own every few seconds.',
       },
     } satisfies Record<string, TabCopy>,
   },
@@ -225,6 +224,18 @@ export const SERVER_TEXT = {
   invalidInput: 'The request was not valid.',
   invalidJson: 'The request body was not valid JSON.',
   internal: 'Something went wrong in the local server. Details are in its console window.',
+  changeRefused: {
+    'not-found': 'That item no longer exists. The list has been refreshed.',
+    'admin-required': 'Changing this needs administrator rights, which this app does not use.',
+    unchanged: 'It is already set that way.',
+    'not-undoable': 'This change cannot be undone.',
+    'already-undone': 'This change was already undone.',
+  },
+  processRefused: {
+    'not-allowed': 'The app does not end this process: Windows or other apps need it.',
+    gone: 'That process has already closed.',
+    failed: 'Windows did not let the app end this process.',
+  },
   scanNotFound: 'That scan is no longer available. Start a new scan.',
   scanNotReady: 'The scan has not finished yet.',
   badRoot: (root: string) => `"${root}" is not a folder on this computer that can be scanned.`,
@@ -414,5 +425,101 @@ export const CLEANUP_TEXT = {
     reviewSelected: 'Review selected',
     selectionHint: 'Select files to review them. Protected files cannot be selected.',
     listLimit: (n: string, size: string) => `Showing the ${n} biggest files of ${size} or more.`,
+  },
+} as const;
+
+// The Speed up section (Phase 4).
+export const SPEEDUP_TEXT = {
+  undo: 'Undo',
+  undone: 'Change undone.',
+  snapshot: {
+    title: 'Right now',
+    cpu: 'Processor',
+    cpuHint: (cores: number) => `${cores} cores`,
+    memory: 'Memory',
+    memoryHint: (used: string, total: string) => `${used} of ${total} in use`,
+    disk: 'Free on system drive',
+    diskHint: (mount: string, total: string) => `${mount} has ${total} in total`,
+    uptime: 'Running for',
+    uptimeHint: 'Since the last restart',
+    uptimeValue: (days: number, hours: number) =>
+      days > 0 ? `${days} d ${hours} h` : `${hours} h`,
+  },
+  quickWins: {
+    title: 'Worth doing',
+    none: 'Nothing needs attention right now.',
+    restart: {
+      title: (days: number) => `Restart: running for ${days} days`,
+      body: 'Restarting clears memory leaks and finishes pending updates. Save your work first.',
+    },
+    lowDisk: {
+      title: (free: string) => `The system drive is nearly full (${free} free)`,
+      body: 'Windows slows down when its drive is nearly full. Scan it to see what can go.',
+      action: 'Open Clean up',
+    },
+    safeCleanup: {
+      title: (size: string) => `${size} of safe-to-remove files`,
+      body: 'Temporary files and caches from the last scan. They are rebuilt when needed.',
+      action: 'Review safe items',
+    },
+    startupApps: {
+      title: (n: number) => `${n} apps start with Windows`,
+      body: 'Every app that starts with Windows makes sign-in slower. Turn off the ones you do not need.',
+      action: 'Review startup apps',
+    },
+    heavyProcess: {
+      title: (name: string) => `${name} is working hard`,
+      body: 'It uses a lot of processor time or memory. Close it if you are not using it.',
+      action: 'Open Processes',
+    },
+    powerSaver: {
+      title: 'Power saver is slowing this computer',
+      body: (name: string) => `Switch to ${name} for normal speed. You can switch back any time.`,
+      action: (name: string) => `Switch to ${name}`,
+    },
+  },
+  power: {
+    title: 'Power plan',
+    description:
+      'How Windows balances speed and energy use. Switching is instant and can be undone.',
+    active: 'Active',
+    use: 'Use this plan',
+    switched: (name: string) => `Switched to ${name}.`,
+  },
+  startup: {
+    tableLabel: 'Startup apps',
+    columns: {
+      name: 'App',
+      publisher: 'Publisher',
+      command: 'Command',
+      where: 'Started by',
+      enabled: 'Starts with Windows',
+    },
+    sources: { registry: 'Registry', folder: 'Startup folder' },
+    unknownPublisher: 'Unknown',
+    adminOnly: 'For all users: changing it needs administrator rights',
+    toggle: (name: string) => `Start ${name} with Windows`,
+    turnedOff: (name: string) => `${name} will no longer start with Windows.`,
+    turnedOn: (name: string) => `${name} will start with Windows.`,
+    summary: (on: number, total: number) => `${on} of ${total} start with Windows`,
+    note: 'Turning an app off works like Task Manager: the app stays installed and can still be opened.',
+  },
+  processes: {
+    tableLabel: 'Running apps',
+    columns: {
+      name: 'Name',
+      pid: 'Process ID',
+      cpu: 'Processor',
+      memory: 'Memory',
+      action: '',
+    },
+    measuring: 'Measuring…',
+    end: 'End task',
+    endLabel: (name: string) => `End ${name}`,
+    confirmTitle: (name: string) => `End ${name}?`,
+    confirmBody:
+      'The app closes immediately. Anything unsaved in it is lost. This cannot be undone. If this is the browser showing ComputerOptimizer, this page closes too.',
+    ended: (name: string) => `${name} was ended.`,
+    note: 'Only apps you started can be ended. Windows parts and security software are never offered.',
   },
 } as const;

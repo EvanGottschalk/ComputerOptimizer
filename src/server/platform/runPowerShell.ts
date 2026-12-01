@@ -16,6 +16,8 @@ export const SCRIPTS = [
   'recycle-bin',
   'startup-items',
   'power-plans',
+  'processes',
+  'set-startup-approved',
 ] as const;
 export type ScriptName = (typeof SCRIPTS)[number];
 
@@ -32,6 +34,27 @@ export class PlatformError extends Error {
 export function powershellPath(env: Record<string, string | undefined> = process.env): string {
   const systemRoot = env.SystemRoot ?? env.SYSTEMROOT ?? PLATFORM.defaultSystemRoot;
   return path.win32.join(systemRoot, ...PLATFORM.powershellRelPath.split('/'));
+}
+
+/** Switches the active power plan. `guid` must already be validated against the list. */
+export function setActivePowerPlan(guid: string): Promise<void> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/.test(guid)) {
+    return Promise.reject(new PlatformError('Refused: not a plan id', 'power-plans'));
+  }
+  const env = process.env;
+  const systemRoot = env.SystemRoot ?? env.SYSTEMROOT ?? PLATFORM.defaultSystemRoot;
+  const powercfg = path.win32.join(systemRoot, ...PLATFORM.powercfgRelPath.split('/'));
+  return new Promise((resolve, reject) => {
+    execFile(
+      powercfg,
+      ['/setactive', guid],
+      { timeout: PLATFORM.scriptTimeoutMs, windowsHide: true },
+      (error, _stdout, stderr) =>
+        error
+          ? reject(new PlatformError(String(stderr).trim() || error.message, 'power-plans'))
+          : resolve(),
+    );
+  });
 }
 
 export function scriptPath(name: ScriptName): string {

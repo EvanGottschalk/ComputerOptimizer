@@ -45,7 +45,10 @@ export const rawStartupItemSchema = z.object({
   source: z.enum(['registry', 'folder']),
   location: z.string(),
   scope: z.enum(['user', 'machine']),
+  approvedKey: z.enum(['Run', 'Run32', 'StartupFolder']),
   approvedByte: z.number().int().nullable(),
+  approvedBase64: z.string().nullable(),
+  publisher: z.string(),
 });
 
 export interface StartupItem {
@@ -53,12 +56,30 @@ export interface StartupItem {
   id: string;
   name: string;
   command: string;
+  publisher: string;
   source: 'registry' | 'folder';
   location: string;
   /** 'machine' items need admin rights to change: info only in V1. */
   scope: 'user' | 'machine';
   enabled: boolean;
+  /** Where the enabled flag lives under StartupApproved, and its current bytes (for undo). */
+  approvedKey: 'Run' | 'Run32' | 'StartupFolder';
+  approvedBase64: string | null;
 }
+
+export const processListSchema = z.object({
+  session: z.number().int(),
+  processes: z.array(
+    z.object({
+      pid: z.number().int(),
+      name: z.string(),
+      cpuSeconds: z.number().nullable(),
+      memoryBytes: z.number().nonnegative(),
+      session: z.number().int(),
+    }),
+  ),
+});
+export type ProcessList = z.infer<typeof processListSchema>;
 
 export const powerPlanSchema = z.object({
   guid: z.string().regex(/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/),
@@ -73,4 +94,12 @@ export interface PlatformAdapter {
   recycleBinInfo(): Promise<RecycleBinInfo>;
   listStartupItems(): Promise<StartupItem[]>;
   listPowerPlans(): Promise<PowerPlan[]>;
+  listProcesses(): Promise<ProcessList>;
+  /** Writes a current-user StartupApproved flag; `base64: null` removes it. */
+  setStartupApproved(
+    key: StartupItem['approvedKey'],
+    name: string,
+    base64: string | null,
+  ): Promise<void>;
+  setPowerPlan(guid: string): Promise<void>;
 }

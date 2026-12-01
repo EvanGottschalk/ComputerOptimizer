@@ -30,3 +30,5 @@
 - [ ] Large files: "Open containing folder" per row (opens Explorer at the file).
 - [ ] Detect OneDrive "online-only" files (they report full size but use no disk) and leave them out of Large files.
 - [ ] Remember the last scan on disk, so it survives an app restart.
+- [ ] Startup apps: Task Manager-style "impact" (needs boot tracing / admin rights).
+- [ ] Processes: show the owner (user) column (needs admin rights or a slow lookup).

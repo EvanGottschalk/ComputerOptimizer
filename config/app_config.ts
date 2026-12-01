@@ -31,6 +31,10 @@ export const SESSION_TOKEN_BYTES = 32;
 // <meta name="…"> that carries the token into the page so the browser UI can send it back.
 export const SESSION_TOKEN_META = 'co-session-token';
 
+// The launcher lists its own process ids here, so the Processes screen never offers to end
+// the app itself. Set automatically; NOT a .env value.
+export const PROTECTED_PIDS_ENV = 'CO_PROTECTED_PIDS';
+
 // Optional override for the data folder (settings + activity log). Used by tests so they
 // never touch the real %APPDATA%. Documented in .env.example.
 export const DATA_DIR_ENV = 'CO_DATA_DIR';
@@ -75,6 +79,15 @@ export const API_ROUTES = {
   scanFiles: (id: string) => `/api/scan/${id}/files`,
   scanSuggestions: (id: string) => `/api/scan/${id}/suggestions`,
   scanClean: (id: string) => `/api/scan/${id}/clean`,
+  // Speed up.
+  snapshot: '/api/system/snapshot',
+  processes: '/api/processes',
+  processEnd: (pid: number) => `/api/processes/${pid}/end`,
+  startup: '/api/startup',
+  startupToggle: (id: string) => `/api/startup/${id}/toggle`,
+  power: '/api/power',
+  recommendations: '/api/speedup/recommendations',
+  activityUndo: (id: string) => `/api/activity/${id}/undo`,
 } as const;
 
 // Limits on what a scan request may ask for.
@@ -89,6 +102,7 @@ export const PLATFORM = {
   scriptsDir: 'src/server/platform/scripts',
   // Executables are called by absolute path under %SystemRoot% so PATH can't redirect them.
   powershellRelPath: 'System32/WindowsPowerShell/v1.0/powershell.exe',
+  powercfgRelPath: 'System32/powercfg.exe',
   defaultSystemRoot: 'C:\\Windows',
   scriptTimeoutMs: 20_000,
   maxOutputBytes: 8 * 1024 * 1024,

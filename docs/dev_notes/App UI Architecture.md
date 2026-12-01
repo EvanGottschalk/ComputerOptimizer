@@ -1,6 +1,6 @@
 # App UI Architecture
 
-*Last updated: 2026-11-30 · Status: **Shell, navigation, tabs, and shared overlays are built (Phase 1). The drive gauge shows live data (Phase 2). Clean Up is built (Phase 3).** Speed Up and Settings tabs still show their empty states. Update this as screens are built.*
+*Last updated: 2026-11-30 · Status: **Shell, navigation, tabs, and shared overlays are built (Phase 1). The drive gauge shows live data (Phase 2). Clean Up (Phase 3) and Speed Up (Phase 4) are built.** Settings tabs still show their empty states. Update this as screens are built.*
 
 ## 1. Layout (built)
 
@@ -89,22 +89,27 @@ Details are in `Features/3 - Clean Up.md`.
   - **Move to Recycle Bin** opens the **Confirm dialog**: danger tone and a warning line when your own files are included, with focus on Cancel.
   - A results view (freed, the count per outcome, and why each item wasn't moved), with **See activity** and **Done**. The screens refresh immediately.
 
-### 3.2 Speed Up
+### 3.2 Speed Up — built (Phase 4)
+Details are in `Features/4 - Speed Up.md`.
+
 - **Overview:**
-  - **System snapshot** stat cards (CPU, Memory, System-drive free, Uptime), live while visible.
-  - The **Quick Wins** checklist. Each item deep-links:
-    - Low disk → Clean Up › Overview
-    - Startup bloat → Speed Up › Startup
-    - Heavy process → Speed Up › Processes
-    - Temp bloat → the Review & Clean drawer with Safe items pre-selected
-    - Power plan → an inline switch with Undo
-- **Startup:**
-  - A table of startup apps (name, publisher, source, impact, enabled toggle).
-  - Toggling shows a toast with **Undo**.
-  - Machine-wide (HKLM) items show a lock icon and an "Admin required" tooltip.
+  - **Right now** stat cards: Processor, Memory, Free on system drive, Running for. They refresh every 2 seconds while visible.
+  - **Worth doing** (Quick wins). Each item has a button that goes straight to the fix:
+    - Low disk → Clean Up
+    - Safe-to-remove files → Clean Up with the Review panel open (`?review=safe`)
+    - Startup bloat → Speed Up › Startup apps
+    - Heavy app → Speed Up › Processes
+    - Power saver → an inline switch to Balanced, with Undo
+    - Restart → advice only
+  - **Power plan** list: the active plan is marked, the others have "Use this plan" (with Undo).
+- **Startup apps:**
+  - A summary ("7 of 22 start with Windows") and a note that it works like Task Manager.
+  - A table: app, publisher, command, started by, and the **switch**. Toggling shows a toast with **Undo**.
+  - Machine-wide items show a lock and a disabled switch ("needs administrator rights").
 - **Processes:**
-  - A live top-processes table (CPU %, memory, user).
-  - **End task** shows only for eligible processes and goes through the Confirm dialog.
+  - A live table (name, process ID, processor %, memory), refreshed every 4 seconds.
+  - **End task** shows only for eligible apps and goes through the Confirm dialog: danger tone, "cannot be undone", focus on Cancel.
+  - *No user column:* owner lookups need admin rights.
 
 ### 3.3 Settings
 - **General:** theme, size units, auto-open browser.

@@ -37,6 +37,8 @@ export const activityEntrySchema = z.object({
   items: z.array(itemSchema).optional(),
   /** What's needed to undo it (Phase 4/5), e.g. the previous power plan. */
   undo: z.object({ kind: z.string(), data: z.record(z.string(), z.unknown()) }).optional(),
+  /** Set on the entry that undid another one: the id of the entry it undid. */
+  undoOf: z.string().optional(),
 });
 
 export type ActivityEntry = z.infer<typeof activityEntrySchema>;
@@ -51,6 +53,10 @@ export interface ActivityPage {
 export interface ActivityLog {
   append(entry: NewActivity): Promise<ActivityEntry>;
   list(options?: { limit?: number; before?: string }): Promise<ActivityPage>;
+  /** One entry by id (null if unknown). */
+  get(id: string): Promise<ActivityEntry | null>;
+  /** Ids of entries that have been undone. */
+  undoneIds(): Promise<Set<string>>;
 }
 
 export function createActivityLog(dir: string, now: () => Date = () => new Date()): ActivityLog {
@@ -79,6 +85,15 @@ export function createActivityLog(dir: string, now: () => Date = () => new Date(
   }
 
   return {
+    async get(id) {
+      return (await readAll()).find((e) => e.id === id) ?? null;
+    },
+
+    async undoneIds() {
+      const all = await readAll();
+      return new Set(all.flatMap((e) => (e.undoOf ? [e.undoOf] : [])));
+    },
+
     append(entry) {
       const parsed = activityEntrySchema.safeParse({
         ...entry,

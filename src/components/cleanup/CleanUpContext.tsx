@@ -10,10 +10,12 @@ import {
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
   type ReactNode,
 } from 'react';
 import { API_ROUTES } from '@config/app_config';
+import { CLEANUP_TEXT } from '@config/ui_text';
 import { api, ApiError } from '@/lib/apiClient';
 import type { CleanupItemView, ScanSummaryView, SuggestionsView } from '@/lib/scanTypes';
 import { useToast } from '@/components/ui/Toast';
@@ -53,7 +55,14 @@ export function useCleanUp(): CleanUpState {
 const sameRoots = (a: string[], b: string[]) =>
   a.length === b.length && a.every((r, i) => r.toLowerCase() === b[i]?.toLowerCase());
 
-export function CleanUpProvider({ children }: { children: ReactNode }) {
+export function CleanUpProvider({
+  children,
+  autoReviewSafe = false,
+}: {
+  children: ReactNode;
+  /** Open "Review safe items" as soon as suggestions load (?review=safe). */
+  autoReviewSafe?: boolean;
+}) {
   const toast = useToast();
   const [scan, setScan] = useState<ScanSummaryView | null>(null);
   const [loaded, setLoaded] = useState(false);
@@ -100,19 +109,31 @@ export function CleanUpProvider({ children }: { children: ReactNode }) {
     return () => source.close();
   }, [runningId]);
 
-  // Suggestions for a finished scan (again after each cleanup).
+  // Suggestions for a finished scan (again after each cleanup). With ?review=safe, the safe
+  // items open once, as soon as the first suggestions arrive.
   const doneId = scan?.status === 'done' ? scan.id : null;
+  const autoReviewPending = useRef(autoReviewSafe);
   useEffect(() => {
     if (!doneId) return;
     let cancelled = false;
     api
       .get<SuggestionsView>(API_ROUTES.scanSuggestions(doneId))
-      .then((res) => !cancelled && setSuggestions(res))
+      .then((res) => {
+        if (cancelled) return;
+        setSuggestions(res);
+        if (autoReviewPending.current) {
+          autoReviewPending.current = false;
+          const items = res.categories.filter((c) => c.safety === 'safe').flatMap((c) => c.items);
+          if (items.length > 0) {
+            openReview({ title: CLEANUP_TEXT.review.titleSafe, items, preselect: 'safe' });
+          }
+        }
+      })
       .catch(() => undefined);
     return () => {
       cancelled = true;
     };
-  }, [doneId, version]);
+  }, [doneId, version, openReview]);
 
   const startScan = useCallback(
     async (roots?: string[]) => {

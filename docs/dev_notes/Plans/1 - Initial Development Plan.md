@@ -97,7 +97,7 @@ Each phase ends with something the lead can run and review.
 - `src/server/platform/`: an `PlatformAdapter` interface + `windows.ts` implementation (drives, known folders, startup items, power plans, recycle bin info). It shells out to PowerShell with **fixed, parameterized scripts only**, never with string-built commands from user input.
 - `src/server/settings/store.ts`: settings JSON in the app-data folder, merged over defaults from `config/settings_defaults.ts`.
 
-### Phase 3: Clean Up ✅ Done (2026-11-30). Awaiting Checkpoint C review.
+### Phase 3: Clean Up ✅ Done (2026-11-30). Checkpoint C approved.
 > **Built as planned, with these changes:**
 > - The scan runs on the main thread with **async, bounded-parallel I/O** instead of a worker thread. Bundling a worker under Turbopack is fragile, and the server stays responsive during a scan (measured: about 5 ms per API call mid-scan). The launcher raises Node's file thread pool to 16, which made scanning about 2.3× faster.
 > - The scan and cleanup endpoints live under `/api/scan/:id/…`, including `suggestions` and `clean`, because item ids belong to one scan. Large files are filtered in the browser (the list is capped at 5,000).
@@ -126,7 +126,17 @@ Each phase ends with something the lead can run and review.
 - **Large Files** tab: a filterable, sortable, virtualized table (size, type, age, location, safety), with multi-select.
 - **Review & Clean** drawer: the exact list of items, total space to free, and a "Move to Recycle Bin" button. Afterwards it shows a results summary (freed / skipped / blocked) and a link to the Activity log.
 
-### Phase 4: Speed Up
+### Phase 4: Speed Up ✅ Done (2026-12-01). Awaiting Checkpoint D review.
+> **Built as planned, with these changes:**
+> - **No `systeminformation` package.** Readings come from Node (`os`, `fs.statfs`) and processes from one fixed `Get-Process` script. That's one dependency fewer, and fast enough to poll.
+> - **"End task" eligibility** is: your own Windows session, not on the critical list, and not the app itself. The pid is re-checked just before ending. (Owner lookups need admin rights or are slow.)
+> - Startup "impact" isn't shown (Windows measures it with admin-only tracing). The publisher is shown instead.
+> - The **Undo** endpoint (`POST /api/activity/:id/undo`) arrived now rather than in Phase 5, because Speed up's notifications need it. Each change can be undone once.
+> - The "Clean safe items" Quick win opens Clean up with the review panel already open (`/clean-up?review=safe`).
+> - **Checkpoint D** (toggle + undo on the real machine) is for you to try. Automated tests never change your real startup apps or power plan. Only an opt-in test writes a flag for a made-up name, then removes it.
+>
+> See `Features/4 - Speed Up.md`.
+
 All changes here are reversible or read-only.
 - **System snapshot:** CPU, memory, disk free, uptime, and top resource users. Uses the `systeminformation` package and refreshes every few seconds while visible.
 - **Startup Apps manager:** lists items from HKCU/HKLM `Run` keys and the Startup folders, with publisher, an estimated impact, and an enabled state. Users can toggle enabled/disabled through the `StartupApproved` flag (HKCU items in V1; HKLM items need admin, so those are shown as info only). Toggles are logged and can be undone.
@@ -156,8 +166,8 @@ All changes here are reversible or read-only.
 
 ### Phase 7: Documentation
 - Create a `docs/dev_notes/Features/` doc as each feature is built, numbered in build order:
-  - Already written: `1 - App Shell and Design System.md`, `2 - Safety Core and Local Server.md`, and `3 - Clean Up.md`.
-  - Still to come: Speed Up, Settings.
+  - Already written: `1 - App Shell and Design System.md`, `2 - Safety Core and Local Server.md`, `3 - Clean Up.md`, and `4 - Speed Up.md`.
+  - Still to come: Settings.
 - Keep the Software / UI architecture docs and the Full Description in sync.
 
 ---

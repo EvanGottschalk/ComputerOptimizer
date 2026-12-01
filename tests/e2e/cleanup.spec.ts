@@ -42,18 +42,25 @@ async function scanFixture(page: Page) {
   await page.reload();
 }
 
-test('the Scan button scans with live progress, and can be cancelled', async ({ page }) => {
+test('the Scan button starts a scan and the live updates carry it to the overview', async ({
+  page,
+}) => {
   await page.setViewportSize({ width: 1280, height: 900 });
+  // Point the button's scan at the small fixture instead of the real user folder (a real
+  // scan would take minutes and slow every other test). Cancelling is unit-tested.
+  await page.route(`**${API_ROUTES.scan}`, (route) =>
+    route.request().method() === 'POST'
+      ? route.continue({ postData: JSON.stringify({ roots: [profile] }) })
+      : route.continue(),
+  );
   await page.goto('/clean-up');
   await page
     .getByRole('button', { name: /^Scan( again)?$/ })
     .first()
     .click();
-  const cancel = page.getByRole('button', { name: 'Cancel scan' });
-  await expect(cancel).toBeVisible();
-  await expect(page.getByText(/^\d[\d,]* files, /)).toBeVisible();
-  await cancel.click();
-  await expect(page.getByText('The scan was cancelled. Nothing was changed.')).toBeVisible();
+  // Generous: in a full parallel run, dev mode compiles routes on first use.
+  await expect(page.getByText(/^Scanned .+ files, .+ in total$/)).toBeVisible({ timeout: 30_000 });
+  await expect(page.getByRole('heading', { name: 'What can be cleaned' })).toBeVisible();
 });
 
 test('a finished scan shows the overview with categories', async ({ page }) => {

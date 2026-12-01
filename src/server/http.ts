@@ -7,6 +7,7 @@ import { PlatformError } from './platform/runPowerShell';
 
 export const HTTP_STATUS = {
   badRequest: 400,
+  forbidden: 403,
   notFound: 404,
   conflict: 409,
   internal: 500,
