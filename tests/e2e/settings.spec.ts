@@ -26,7 +26,7 @@ test('the theme is saved and rendered by the server on the next load', async ({ 
 test('size units change every size on screen', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 });
   await page.goto(tab('general'));
-  const gauge = page.getByRole('link', { name: /^Drive [A-Z]: is \d+% full$/ });
+  const gauge = page.getByRole('link', { name: /^Drive [A-Z]: \d+% full / });
   await expect(gauge).toBeVisible();
   // e.g. "930 GB" (1,024-based) vs "999 GB" (1,000-based) for the drive's total.
   const total = async () => /of ([\d.,]+ [KMGT]B) used/.exec(await gauge.innerText())?.[1];

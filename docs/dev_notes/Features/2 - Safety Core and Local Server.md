@@ -46,6 +46,11 @@ All lists live in `config/cleanup_config.ts` (`PATH_GUARD`). Comparisons are cas
 3. **Sec-Fetch-Site**, if present, must be `same-origin` or `none` for API calls and for anything that isn't GET/HEAD/OPTIONS. Following a link from another site to a *page* is allowed, because that site can't read the page.
 4. Every request that **isn't GET/HEAD/OPTIONS** must carry the **session token** in the `X-CO-Token` header. It's compared in constant time.
 
+Every response also carries hardening headers (Phase 6; `SECURITY_HEADERS`):
+- the app can never be shown inside another site's frame (`X-Frame-Options: DENY`, `frame-ancestors 'none'`), so no site can trick clicks onto its buttons
+- `nosniff`, `no-referrer`
+- camera, microphone and location are denied
+
 A refused request gets **403**: JSON `{ error: { code, message } }` for `/api/*`, plain text otherwise.
 
 **Session token lifecycle:**

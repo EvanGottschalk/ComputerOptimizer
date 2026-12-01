@@ -58,13 +58,10 @@ export function ProcessesView() {
           header: text.columns.action,
           cell: ({ row }) =>
             row.original.canEnd ? (
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label={text.endLabel(row.original.name)}
-                onClick={() => setEnding(row.original)}
-              >
+              <Button size="sm" variant="ghost" onClick={() => setEnding(row.original)}>
                 {text.end}
+                {/* Read as "End task Notepad": the visible words come first. */}
+                <span className="sr-only"> {row.original.name}</span>
               </Button>
             ) : null,
         }),

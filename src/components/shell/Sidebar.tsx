@@ -93,7 +93,8 @@ export function Sidebar() {
           <DriveGauge
             usage={drive.status === 'ready' ? drive.usage : null}
             unavailable={drive.status === 'unavailable'}
-            textClassName="hidden lg:block lg:group-data-[collapsed=true]:hidden"
+            // Rail mode hides the text visually only, so the link keeps its name.
+            textClassName={LABEL_HIDDEN}
           />
         </div>
         <div className="hidden border-t border-line px-3 pt-3 lg:block">

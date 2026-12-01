@@ -3,11 +3,15 @@
 import { realpath } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
+import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { API_ROUTES, SESSION_TOKEN_HEADER, SESSION_TOKEN_META } from '../../config/app_config';
+import { THEME_ATTRIBUTE } from '../../config/ui_config';
 import { makeMessyTree, type MessyTree } from '../fixtures/makeMessyTree';
 
 test.describe.configure({ mode: 'serial' });
+
+const THEME_SETTLE_MS = 500;
 
 let tree: MessyTree;
 let profile: string;
@@ -133,4 +137,45 @@ test('"Show the largest files here" filters Large files to that folder', async (
   const grid = page.getByRole('grid', { name: 'Largest files' });
   await expect(grid.getByRole('row')).toHaveCount(2);
   await expect(page.getByText('In folder')).toBeVisible();
+});
+
+test('screens full of scan results stay accessible, in both themes', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 900 });
+  const check = async (label: string) => {
+    for (const theme of ['dark', 'light']) {
+      await page.evaluate(([attr, value]) => document.documentElement.setAttribute(attr, value), [
+        THEME_ATTRIBUTE,
+        theme,
+      ] as const);
+      await page.waitForTimeout(THEME_SETTLE_MS); // Colours fade on change: measure the end state.
+      const results = await new AxeBuilder({ page })
+        .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
+        .analyze();
+      const found = results.violations.map(
+        (v) =>
+          `${label}/${theme}: ${v.id} ${v.nodes
+            .map((n) => n.target.join(' '))
+            .slice(0, 2)
+            .join(' | ')}`,
+      );
+      expect(found).toEqual([]);
+    }
+  };
+
+  await page.goto('/clean-up');
+  await expect(page.getByRole('heading', { name: 'What can be cleaned' })).toBeVisible();
+  await check('overview');
+
+  await page.goto('/clean-up?tab=explore');
+  await expect(page.getByRole('list', { name: 'Contents by size' })).toBeVisible();
+  await check('explore');
+
+  await page.goto('/clean-up?tab=large-files');
+  const grid = page.getByRole('grid', { name: 'Largest files' });
+  await grid.getByRole('row').filter({ hasText: 'dataset.bin' }).getByRole('checkbox').check();
+  await check('large-files');
+
+  await page.getByRole('button', { name: 'Review selected' }).click();
+  await expect(page.getByRole('dialog', { name: 'Review selected files' })).toBeVisible();
+  await check('review-drawer');
 });

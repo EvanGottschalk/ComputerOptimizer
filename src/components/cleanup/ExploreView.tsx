@@ -127,9 +127,10 @@ function Explore({ scan }: { scan: ScanSummaryView }) {
                   <button
                     type="button"
                     onClick={() => open(e)}
-                    aria-label={text.open(e.name)}
                     className="block w-full px-4 py-2.5 text-left hover:bg-panel-hover"
                   >
+                    {/* Named "Open <folder> …": the visible text, with the action read first. */}
+                    <span className="sr-only">{text.openPrefix} </span>
                     {body}
                   </button>
                 ) : (
@@ -189,6 +190,7 @@ function Treemap({ view, onOpen }: { view: TreeView; onOpen: (e: TreeEntryView) 
         );
         const label = labelled && (
           <>
+            {canOpen && <span className="sr-only">{text.openPrefix} </span>}
             <span className="w-full truncate text-xs font-medium text-ink">{entryName(e)}</span>
             <span className="text-xs text-muted tabular-nums">{formatBytes(e.bytes)}</span>
           </>
@@ -199,7 +201,8 @@ function Treemap({ view, onOpen }: { view: TreeView; onOpen: (e: TreeEntryView) 
             key={entryKey(e, i)}
             type="button"
             title={title}
-            aria-label={text.open(e.name)}
+            // Tiles too small for a label get a name; labelled tiles are named by their text.
+            aria-label={labelled ? undefined : text.open(e.name)}
             onClick={() => onOpen(e)}
             className={className}
             style={style}

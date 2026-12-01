@@ -1,6 +1,6 @@
 # App Software Architecture
 
-*Last updated: 2026-11-30 · Status: **Phases 0 (scaffolding), 1 (app shell and design system), 2 (safety core and local server), 3 (Clean Up), 4 (Speed Up) and 5 (Settings) are built**. Later phases are still planned (see `Plans/1 - Initial Development Plan.md`). Update this as code lands.*
+*Last updated: 2026-11-30 · Status: **Phases 0 (scaffolding), 1 (app shell and design system), 2 (safety core and local server), 3 (Clean Up), 4 (Speed Up) and 5 (Settings) are built, and Phase 6 (hardening and testing) is done**. See §6 Testing and §8 Hardening. Later phases are still planned (see `Plans/1 - Initial Development Plan.md`). Update this as code lands.*
 
 > **Next.js 16 notes that affect later phases**
 > - `middleware.ts` has been renamed to **`proxy.ts`**. With a `src/` folder it lives at **`src/proxy.ts`**.
@@ -265,11 +265,24 @@ All inputs are validated with zod. All non-GET calls require the session token. 
 - **Settings** are read by the root layout on the server and held by `SettingsProvider` (`useSettings()`) for every screen.
 - Scan results live in `CleanUpProvider`. Speed Up's quick wins read the latest scan on the server instead.
 
-## 6. Testing
-- **Vitest:** pathGuard (exhaustive), detectors against fixtures, sizeTree, recommendation rules, settings merge, security checks.
-- **Integration:** route handlers against `tests/fixtures/makeMessyTree.ts` output in a temp folder.
-- **Playwright e2e:** navigation, scan → review → clean on fixtures, startup toggle with a mocked adapter.
-- Every test that touches the real system is read-only.
+## 6. Testing (built through Phase 6)
+
+**Rule:** tests never change the real computer, with two exceptions. They are opt-in, and each leaves things as it found them (or puts one tiny or fixture file in the Recycle Bin).
+
+| Layer | Command | What it covers |
+|---|---|---|
+| Unit + integration (Vitest) | `npm test` / `npm run test:coverage` | pathGuard (**100% enforced**), security checks + proxy, data stores, Recycle Bin action (fake bin), scanner + categories on the messy fixture (incl. junction, hard links, AppData), treemap, Speed up logic (fake Windows), settings checks, API error shapes. Plus Windows reads (`tests/integration`, read-only). |
+| Browser (Playwright) | `npm run test:e2e` | Shell and navigation, security against the running server (Host/Origin/token), Clean up on the fixture (up to the confirm dialog), Speed up read-only, Speed up **change flows with simulated server answers**, Settings (own project, runs last, ends with Reset), **accessibility (axe, WCAG 2.1 AA) on every screen in both themes** |
+| Opt-in, real Recycle Bin | `CO_TEST_REAL_RECYCLE=1 npx vitest run tests/unit/recycle.test.ts` and `CO_TEST_REAL_RECYCLE=1 npx playwright test tests/e2e/real-recycle.spec.ts` | The `trash` helper (no globbing), and the whole scan → review → move flow through the UI |
+| Opt-in, real registry | `CO_TEST_REAL_STARTUP=1 npx vitest run tests/integration` | Writes and removes a StartupApproved flag for a made-up name (always cleaned up) |
+
+- Fixtures: `tests/fixtures/makeMessyTree.ts` (temp folder by default; `parentDir` for tests that need a folder outside AppData). Browser tests use a temporary data folder (`CO_DATA_DIR`), never `%APPDATA%`.
+- Dev-server notes: the first use of each route compiles it, so a few waits are generous. Colours fade on theme change, so the accessibility checks wait for the end state.
 
 ## 7. Key Dependencies
-`next`, `react`, `typescript`, `tailwindcss`, `trash`, `zod` (`systeminformation` was not needed), `@tanstack/react-table`, `@tanstack/react-virtual`, `open`, `vitest`, `@playwright/test`.
+`next`, `react`, `typescript`, `tailwindcss`, `trash`, `zod` (`systeminformation` was not needed), `@tanstack/react-table`, `@tanstack/react-virtual`, `open`, `lucide-react`, `@fontsource-variable/archivo`. Dev: `vitest`, `@vitest/coverage-v8`, `@playwright/test`, `@axe-core/playwright`.
+
+## 8. Hardening (Phase 6)
+- **Response headers** on everything (`SECURITY_HEADERS` in `config/app_config.ts`, applied in `next.config.ts`): `X-Frame-Options: DENY` + `frame-ancestors 'none'` (no clickjacking onto Move / End task), `nosniff`, `Referrer-Policy: no-referrer`, and a Permissions-Policy denying camera, microphone and location.
+- **Error screens:** `src/app/error.tsx` (a screen failed while drawing: "nothing was changed", Try again) and `src/app/not-found.tsx` (404, link home).
+- API errors never include internal details (tested).

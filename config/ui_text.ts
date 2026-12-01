@@ -28,7 +28,9 @@ export const GAUGE_TEXT = {
   unavailable: 'Drive usage is unavailable right now',
   used: (used: string, total: string) => `${used} of ${total} used`,
   free: (free: string) => `${free} free`,
-  ariaLabel: (drive: string, percent: number) => `Drive ${drive} is ${percent}% full`,
+  // Read aloud around the visible "C: 83%".
+  srDrive: 'Drive',
+  srFull: 'full',
   openCleanUp: 'Open Clean up',
 } as const;
 
@@ -397,6 +399,7 @@ export const CLEANUP_TEXT = {
     showLargest: 'Show the largest files here',
     allRoots: 'Scanned folders',
     open: (name: string) => `Open ${name}`,
+    openPrefix: 'Open',
   },
   largeFiles: {
     tableLabel: 'Largest files',
@@ -437,6 +440,17 @@ export const CLEANUP_TEXT = {
     selectionHint: 'Select files to review them. Protected files cannot be selected.',
     listLimit: (n: string, size: string) => `Showing the ${n} biggest files of ${size} or more.`,
   },
+} as const;
+
+// Error and not-found screens.
+export const ERROR_PAGE_TEXT = {
+  errorTitle: 'This screen ran into a problem',
+  errorBody:
+    'Nothing on your computer was changed. Try again; if it keeps happening, restart the app with npm start.',
+  retry: 'Try again',
+  notFoundTitle: 'There is no page here',
+  notFoundBody: 'The address may be mistyped, or the page may have moved.',
+  home: 'Go to Clean up',
 } as const;
 
 // The Settings section (Phase 5).
@@ -642,7 +656,6 @@ export const SPEEDUP_TEXT = {
     },
     measuring: 'Measuring…',
     end: 'End task',
-    endLabel: (name: string) => `End ${name}`,
     confirmTitle: (name: string) => `End ${name}?`,
     confirmBody:
       'The app closes immediately. Anything unsaved in it is lost. This cannot be undone. If this is the browser showing ComputerOptimizer, this page closes too.',

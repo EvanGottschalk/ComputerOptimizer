@@ -63,6 +63,18 @@ export const SECURITY = {
   apiPrefix: '/api/',
 } as const;
 
+// Response headers on every page and API answer (next.config.ts).
+export const SECURITY_HEADERS = [
+  // Never shown inside another site's frame (stops "clickjacking" onto Move / End task buttons).
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'Content-Security-Policy', value: "frame-ancestors 'none'" },
+  // Browsers must not guess file types, and links out never reveal the app's address.
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'Referrer-Policy', value: 'no-referrer' },
+  // The app never needs these browser features.
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+] as const;
+
 // API routes the UI calls (src/app/api/*).
 export const API_ROUTES = {
   health: '/api/health',

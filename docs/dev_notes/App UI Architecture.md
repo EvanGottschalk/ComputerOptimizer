@@ -55,6 +55,8 @@
    ├─ activity
    └─ about
 /preview                (hidden) design review: every component with sample data + theme switch
+(any other address)     not-found screen with a link to Clean up; a screen that fails while
+                        drawing shows "This screen ran into a problem" + Try again
 ```
 
 Tabs are URL-driven (`?tab=`), so the browser back button and deep links work. An unknown or missing tab falls back to the section's first tab. Section and tab definitions live in `SECTIONS` (`config/ui_config.ts`).

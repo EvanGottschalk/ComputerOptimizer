@@ -28,7 +28,7 @@ function rawRequest(
 test('the drive gauge shows the system drive', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 800 });
   await page.goto('/clean-up');
-  await expect(page.getByRole('link', { name: /^Drive [A-Z]: is \d+% full$/ })).toBeVisible();
+  await expect(page.getByRole('link', { name: /^Drive [A-Z]: \d+% full / })).toBeVisible();
 });
 
 test('the API answers its own page', async ({ request }) => {

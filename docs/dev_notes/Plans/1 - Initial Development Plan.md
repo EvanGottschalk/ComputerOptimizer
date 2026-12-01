@@ -165,7 +165,23 @@ All changes here are reversible or read-only.
 - **Activity History:** the log table with an undo where possible (re-enable a startup item, restore the power plan; files point to the Recycle Bin).
 - **About:** version, data folder location, and a "Reset settings" button.
 
-### Phase 6: Hardening and Testing
+### Phase 6: Hardening and Testing ✅ Done (2026-12-01)
+> **What was done:**
+> - **Security headers** on every response: the app can't be shown inside another site's frame (clickjacking), plus `nosniff`, `no-referrer` and a minimal Permissions-Policy. Verified on the production build.
+> - **Friendly error and not-found screens** (`src/app/error.tsx`, `not-found.tsx`).
+> - **Accessibility:** automated WCAG 2.1 AA checks (axe) on every screen in both themes, and on Clean up's data-filled screens and review drawer. They found and fixed:
+>   - low-contrast faint/muted text (both themes) and light-theme status colours
+>   - buttons whose spoken name didn't contain their visible words (the drive gauge, End task, Explore folders)
+>   - the gauge losing its name in icon-rail mode
+> - **Speed up change flows** in the browser (toggle + Undo, refused change, power plan, End task) with **simulated server answers**, so nothing real changes.
+> - **The full Clean Up flow with the real Recycle Bin** (scan → Large files → review → confirm → moved; protected file untouched; recorded in Activity). It's opt-in (`CO_TEST_REAL_RECYCLE=1`); run once, and it passed.
+> - **API error handling** unit-tested: clean JSON errors, no internal details leaked.
+> - **Performance:** measured on the real machine in Phase 3 (7.8 million files in about 25 min, about 300 MB, API answering in about 5 ms mid-scan).
+> - **Manual scan-only pass:** done in Phase 3 on the real profile. It led to the AppData, hard-link and temp-in-use fixes.
+>
+> Totals: 218 unit/integration tests, and 56 browser tests (+1 opt-in). Coverage: 89% overall, 100% for the safety core.
+
+
 - Unit: pathGuard, category detectors (against fixtures), the size-tree builder, recommendation rules, settings merge.
 - Integration: API routes against the fixture tree (scan → suggest → execute → verify the files landed in the Recycle Bin and protected files were untouched).
 - Security: requests with a bad Host / Origin / token are rejected.

@@ -23,6 +23,8 @@ The frame every screen lives in, and the visual language the whole app speaks.
   - Safety ratings use an icon and a word, never colour alone.
   - Dialogs trap focus and close with Esc.
   - Reduced-motion users get no animation.
+  - Controls are named by their visible words (e.g. the gauge reads "Drive C: 83% full …"; "End task" is read as "End task Notepad"). In icon-rail mode, text is visually hidden but still read aloud.
+  - Every screen passes automated WCAG 2.1 AA checks (axe) in both themes (Phase 6).
 
 ### Design preview (hidden page)
 `/preview` is not in the sidebar. It shows every shared component with sample data, plus a Dark/Light switch, so the look can be reviewed before real data exists. Its sample data lives in `config/ui_preview_samples.ts` and is used nowhere else.
@@ -35,7 +37,8 @@ The concept is the dust-free room where chips are made: precise, calm, procedura
 |---|---|---|
 | Dark palette | Slate `#121821`, panels `#19212D`, lines `#263244`, ink `#E7ECF3` | Blue-slate rather than near-black: calmer and less generic. |
 | Accent | UV-lamp periwinkle `#A99BFF` (light theme `#5B4BDB`) | Used for primary actions, focus, and the active nav. It never overlaps a safety colour. |
-| Safety colours | Safe `#6FD6A4`, Review `#F0C462`, Protected `#8FA3BD` | Each one always comes with its own icon and word. |
+| Safety colours | Dark: Safe `#6FD6A4`, Review `#F0C462`, Protected `#8FA3BD`. Light (deepened in Phase 6 for contrast): `#0F6A45`, `#7A5200`, `#4A5C75` | Each one always comes with its own icon and word. |
+| Text contrast | Muted `#A3AEC0` / faint `#8693A9` (dark); `#46526A` / `#58657B` (light) | Raised in Phase 6 so all text meets WCAG AA (4.5:1) on every surface. Checked automatically by axe. |
 | Signature | Thin-film "wafer" gradient (teal → periwinkle → pink) | Reserved for the drive gauge and scan progress only. This is where the boldness goes. |
 | Logo | A wafer outline with an orientation flat and a die grid (`WaferMark`) | Ties the brand to the concept. |
 | Type | Archivo Variable, bundled locally via `@fontsource-variable/archivo` | Titles use the expanded width (125%); body uses normal width. Tabular numbers keep sizes aligned. Monospace is used only for file paths. |
