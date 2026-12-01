@@ -79,7 +79,7 @@ Each phase ends with something the lead can run and review.
 - Shared components: `Panel`, `StatCard`, `DataTable` (sort/filter/virtualized), `SafetyBadge`, `SizeBar`, `ConfirmDialog`, `ReviewDrawer`, `Toast`, `EmptyState`, `ProgressRing`.
 - All UI strings come from `config/ui_text.ts`.
 
-### Phase 2: Local Server Foundation (the Safety Core) ✅ Done (2026-11-30). Awaiting Checkpoint B review.
+### Phase 2: Local Server Foundation (the Safety Core) ✅ Done (2026-11-30). Checkpoint B approved.
 > **Built as planned, with these changes:**
 > - The proxy lives at **`src/proxy.ts`**: with a `src/` folder, Next expects it there, not at the repo root. It also checks `Sec-Fetch-Site`. A link from another site may *open* a page, but other sites may never call the API.
 > - The launcher generates the session token and passes it to the server in an environment variable. The page receives it in a `<meta>` tag rendered per request.
@@ -97,7 +97,17 @@ Each phase ends with something the lead can run and review.
 - `src/server/platform/`: an `PlatformAdapter` interface + `windows.ts` implementation (drives, known folders, startup items, power plans, recycle bin info). It shells out to PowerShell with **fixed, parameterized scripts only**, never with string-built commands from user input.
 - `src/server/settings/store.ts`: settings JSON in the app-data folder, merged over defaults from `config/settings_defaults.ts`.
 
-### Phase 3: Clean Up
+### Phase 3: Clean Up ✅ Done (2026-11-30). Awaiting Checkpoint C review.
+> **Built as planned, with these changes:**
+> - The scan runs on the main thread with **async, bounded-parallel I/O** instead of a worker thread. Bundling a worker under Turbopack is fragile, and the server stays responsive during a scan (measured: about 5 ms per API call mid-scan). The launcher raises Node's file thread pool to 16, which made scanning about 2.3× faster.
+> - The scan and cleanup endpoints live under `/api/scan/:id/…`, including `suggestions` and `clean`, because item ids belong to one scan. Large files are filtered in the browser (the list is capped at 5,000).
+> - Cache "containers" offer their **contents** as items, so the cache folder itself always remains.
+> - System folders are not entered when a whole drive is scanned.
+> - **Dev mode isn't suitable for big scans** (React's development instrumentation made memory grow past 5 GB). `npm start` used about 300 MB for 5 million files.
+> - Checkpoint C's "full Clean Up run on the fixture tree" is covered by unit tests with a fake Recycle Bin. The e2e tests stop at the confirm dialog, so your real Recycle Bin isn't filled by test runs.
+>
+> See `Features/3 - Clean Up.md`.
+
 **Server**
 - **Scan engine** (`src/server/scan/`): walks the chosen roots with `fs.opendir` in a worker thread, with bounded concurrency. It skips the protected paths and the user's exclusions, never follows junctions, and is tolerant of permission errors. It builds an in-memory size tree plus a "largest files" heap. It streams progress (files seen, bytes, current folder) to the UI via **Server-Sent Events** and can be cancelled.
 - **Category detectors** (`src/server/scan/categories/`): each one returns items with a size and a safety rating:
@@ -146,8 +156,8 @@ All changes here are reversible or read-only.
 
 ### Phase 7: Documentation
 - Create a `docs/dev_notes/Features/` doc as each feature is built, numbered in build order:
-  - Already written: `1 - App Shell and Design System.md` and `2 - Safety Core and Local Server.md`.
-  - Still to come: Clean Up, Speed Up, Settings.
+  - Already written: `1 - App Shell and Design System.md`, `2 - Safety Core and Local Server.md`, and `3 - Clean Up.md`.
+  - Still to come: Speed Up, Settings.
 - Keep the Software / UI architecture docs and the Full Description in sync.
 
 ---

@@ -8,7 +8,7 @@
  */
 import { mkdir, readFile, rename, writeFile } from 'node:fs/promises';
 import path from 'node:path';
-import { DATA_FILES } from '@config/app_config';
+import { DATA_FILES, DATA_WRITE } from '@config/app_config';
 import {
   defaultSettings,
   settingsPatchSchema,
@@ -50,6 +50,30 @@ export function mergeOverDefaults(stored: unknown): Settings {
   return result;
 }
 
+/**
+ * On Windows, antivirus or indexing can hold a just-written file for a moment, making the
+ * rename fail with EPERM / EBUSY. Retry briefly before giving up.
+ */
+export async function renameWithRetry(
+  from: string,
+  to: string,
+  attempts: number = DATA_WRITE.renameAttempts,
+  doRename: (a: string, b: string) => Promise<void> = rename,
+): Promise<void> {
+  for (let i = 1; ; i++) {
+    try {
+      await doRename(from, to);
+      return;
+    } catch (error) {
+      const code = (error as NodeJS.ErrnoException).code;
+      if (i >= attempts || (code !== 'EPERM' && code !== 'EBUSY' && code !== 'EACCES')) {
+        throw error;
+      }
+      await new Promise((r) => setTimeout(r, DATA_WRITE.renameDelayMs * i));
+    }
+  }
+}
+
 export function applyPatch(current: Settings, patch: SettingsPatch): Settings {
   return settingsSchema.parse({
     general: { ...current.general, ...patch.general },
@@ -86,7 +110,7 @@ export function createSettingsStore(
     await mkdir(dir, { recursive: true });
     const temp = `${file}.tmp`;
     await writeFile(temp, JSON.stringify(settings, null, 2) + '\n', 'utf8');
-    await rename(temp, file);
+    await renameWithRetry(temp, file);
     return settings;
   }
 

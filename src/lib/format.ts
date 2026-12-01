@@ -26,6 +26,18 @@ export function toPercent(fraction: number): number {
   return Math.round(Math.min(1, Math.max(0, fraction)) * 100);
 }
 
+/** 1234567 -> "1,234,567" (in the user's locale). */
+export function formatCount(n: number): string {
+  return Math.max(0, Math.round(n)).toLocaleString();
+}
+
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+/** Whole days between a timestamp (ms) and now. Unknown (0) counts as very old. */
+export function daysSince(ms: number, now: number = Date.now()): number {
+  return Math.max(0, Math.floor((now - ms) / DAY_MS));
+}
+
 /** Age in days -> "Today" / "3 days ago" / "4 months ago" / "2 years ago". */
 export function formatAge(days: number): string {
   const d = Math.max(0, Math.floor(days));

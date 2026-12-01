@@ -57,6 +57,8 @@ export interface DataTableProps<T extends RowData> {
   label: string;
   searchable?: boolean;
   selectable?: boolean;
+  /** Rows that can't be ticked (e.g. Protected files). Default: every row can be. */
+  canSelectRow?: (row: T) => boolean;
   /** Scroll viewport height in px. */
   height?: number;
   initialSorting?: SortingState;
@@ -76,6 +78,7 @@ export function DataTable<T extends RowData>({
   label,
   searchable = true,
   selectable = false,
+  canSelectRow,
   height = DATA_TABLE.defaultHeight,
   initialSorting = [],
   onSelectionChange,
@@ -102,6 +105,7 @@ export function DataTable<T extends RowData>({
         <Checkbox
           label={COMPONENT_TEXT.table.selectRow}
           checked={row.getIsSelected()}
+          disabled={!row.getCanSelect()}
           onChange={row.getToggleSelectedHandler()}
         />
       ),
@@ -119,7 +123,8 @@ export function DataTable<T extends RowData>({
     onGlobalFilterChange: setGlobalFilter,
     onRowSelectionChange: setRowSelection,
     globalFilterFn: 'includesString',
-    enableRowSelection: selectable,
+    enableRowSelection:
+      selectable && canSelectRow ? (row) => canSelectRow(row.original) : selectable,
   });
 
   useEffect(() => {
@@ -266,11 +271,13 @@ function Checkbox({
   label,
   checked,
   indeterminate = false,
+  disabled = false,
   onChange,
 }: {
   label: string;
   checked: boolean;
   indeterminate?: boolean;
+  disabled?: boolean;
   onChange: (event: unknown) => void;
 }) {
   const ref = useRef<HTMLInputElement>(null);
@@ -283,8 +290,9 @@ function Checkbox({
       type="checkbox"
       aria-label={label}
       checked={checked}
+      disabled={disabled}
       onChange={onChange}
-      className="size-4 cursor-pointer accent-[var(--co-accent)]"
+      className="size-4 cursor-pointer accent-[var(--co-accent)] disabled:cursor-not-allowed disabled:opacity-30"
     />
   );
 }

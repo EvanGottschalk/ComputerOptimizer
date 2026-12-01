@@ -193,4 +193,43 @@ export const ICON = {
 export const PROGRESS_RING = {
   size: 44,
   stroke: 4,
+  // Share of the ring drawn (in %) when progress is unknown.
+  indeterminateArc: 25,
+} as const;
+
+const MIB = 1024 * 1024;
+const GIB = 1024 * MIB;
+
+// Clean up screens (src/components/cleanup).
+export const CLEANUP_UI = {
+  // Icon per category card (keys of ICONS in src/components/ui/icons.tsx).
+  categoryIcons: {
+    temp: 'clock',
+    browserCache: 'globe',
+    appCache: 'boxes',
+    installers: 'archive',
+    oldDownloads: 'download',
+    largeFiles: 'largeFile',
+    recycleBin: 'trash',
+  },
+  // URL query key for the Large files "in folder" filter (set from Explore).
+  locationQueryKey: 'in',
+  // Large files filters.
+  sizeOptions: [0, 100 * MIB, 500 * MIB, 1 * GIB, 5 * GIB],
+  // Days for the "not used for …" filter (labels in CLEANUP_TEXT.largeFiles.ageLabels).
+  ageOptionsDays: [30, 90, 365, 730],
+  largeFilesTableHeight: 520,
+  largeFilesGrid: 'minmax(12rem,2fr) minmax(10rem,2fr) 6.5rem 6rem 8rem 7.5rem',
+  // Explore map: rectangles smaller than this (px) get no label.
+  treemapLabelMinWidth: 72,
+  treemapLabelMinHeight: 34,
+  treemapHeight: 420,
+  treemapGap: 2,
+  // The drawer renders long lists in chunks of this many rows.
+  reviewListPage: 400,
+  // Progress ring sizes (px): in the section header, and in the progress panel.
+  headerRingSize: 36,
+  panelRingSize: 88,
+  // How the "Scanned …" time is written.
+  scannedAtFormat: { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' },
 } as const;

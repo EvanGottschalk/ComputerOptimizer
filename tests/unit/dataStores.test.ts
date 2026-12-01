@@ -6,7 +6,7 @@ import { APP_DATA_FOLDER_NAME, DATA_DIR_ENV, DATA_FILES } from '@config/app_conf
 import { SETTINGS_DEFAULTS } from '@config/settings_defaults';
 import { appDataDir } from '@/server/appData';
 import { createActivityLog, type NewActivity } from '@/server/log/activityLog';
-import { createSettingsStore, mergeOverDefaults } from '@/server/settings/store';
+import { createSettingsStore, mergeOverDefaults, renameWithRetry } from '@/server/settings/store';
 
 let dir: string;
 beforeEach(async () => {
@@ -146,6 +146,31 @@ describe('settings store', () => {
     expect((await readdir(dir)).sort()).toEqual([
       `${DATA_FILES.settings}.bad-2026-11-30T12-00-00-000Z`,
     ]);
+  });
+
+  it('retries a rename that Windows briefly blocks, but not other errors', async () => {
+    const busy = Object.assign(new Error('busy'), { code: 'EPERM' });
+    let calls = 0;
+    await renameWithRetry('a', 'b', 3, async () => {
+      if (++calls < 3) throw busy;
+    });
+    expect(calls).toBe(3);
+
+    calls = 0;
+    await expect(
+      renameWithRetry('a', 'b', 2, async () => {
+        calls++;
+        throw busy;
+      }),
+    ).rejects.toThrow('busy');
+    expect(calls).toBe(2);
+
+    const missing = Object.assign(new Error('gone'), { code: 'ENOENT' });
+    await expect(
+      renameWithRetry('a', 'b', 5, async () => {
+        throw missing;
+      }),
+    ).rejects.toThrow('gone');
   });
 
   it('resets to defaults', async () => {

@@ -27,3 +27,6 @@
 - [ ] Export a scan report (CSV / HTML).
 - [ ] Localization (the strings already live in `config/ui_text.ts`).
 - [ ] Rotate / trim `activity.jsonl` once it grows large (it's append-only and unbounded in V1).
+- [ ] Large files: "Open containing folder" per row (opens Explorer at the file).
+- [ ] Detect OneDrive "online-only" files (they report full size but use no disk) and leave them out of Large files.
+- [ ] Remember the last scan on disk, so it survives an app restart.

@@ -43,8 +43,6 @@ export const SECTION_TEXT = {
   cleanUp: {
     title: 'Clean up',
     description: 'See what fills your drives and reclaim space without touching system files.',
-    primaryAction: 'Scan',
-    primaryActionUnavailable: 'Scanning is not connected yet.',
     tabs: {
       overview: {
         label: 'Overview',
@@ -147,6 +145,7 @@ export const COMPONENT_TEXT = {
     selected: (count: number) => `${count} selected`,
   },
   progress: (percent: number) => `${percent}% complete`,
+  progressUnknown: 'In progress',
 } as const;
 
 // Design preview page (hidden route, not in the sidebar).
@@ -226,6 +225,9 @@ export const SERVER_TEXT = {
   invalidInput: 'The request was not valid.',
   invalidJson: 'The request body was not valid JSON.',
   internal: 'Something went wrong in the local server. Details are in its console window.',
+  scanNotFound: 'That scan is no longer available. Start a new scan.',
+  scanNotReady: 'The scan has not finished yet.',
+  badRoot: (root: string) => `"${root}" is not a folder on this computer that can be scanned.`,
   platformFailed: 'Windows did not return the requested information.',
 } as const;
 
@@ -247,4 +249,170 @@ export const GUARD_REASON_TEXT = {
   'not-found': 'No longer exists',
   link: 'A shortcut link (junction or symlink) to somewhere else',
   unreadable: 'Windows would not let the app read it',
+  // Reasons from the Recycle Bin step (not the guard).
+  duplicate: 'Listed twice; moved once',
+  'still-present': 'Windows left it in place',
+} as const;
+
+// The Clean up section (Phase 3).
+export const CLEANUP_TEXT = {
+  scan: {
+    start: 'Scan',
+    rescan: 'Scan again',
+    cancel: 'Cancel scan',
+    rootLabel: 'What to scan',
+    defaultRoot: 'Your user folder',
+    driveRoot: (mount: string, label: string) => (label ? `${label} (${mount})` : `Drive ${mount}`),
+    starting: 'Starting…',
+    running: 'Scanning',
+    progress: (files: string, size: string) => `${files} files, ${size}`,
+    current: 'Reading',
+    cancelled: 'The scan was cancelled. Nothing was changed.',
+    failed: 'The scan stopped because of an error.',
+    errors: (n: string) => `${n} folders could not be read and were skipped.`,
+    readOnly: 'Scanning only reads. Nothing changes until you review a list and confirm it.',
+    finishedAt: (when: string) => `Scanned ${when}`,
+    scannedWhat: (files: string, size: string) => `${files} files, ${size} in total`,
+  },
+  overview: {
+    headline: (size: string) => `${size} can be freed safely`,
+    headlineNone: 'Nothing needs clearing right now',
+    reviewMore: (size: string) => `Up to ${size} more in your own files, if you choose.`,
+    reviewSafe: 'Review safe items',
+    drivesTitle: 'Drives',
+    driveUsed: (used: string, total: string) => `${used} of ${total} used`,
+    driveFree: (free: string) => `${free} free`,
+    categoriesTitle: 'What can be cleaned',
+    items: (n: string) => (n === '1' ? '1 item' : `${n} items`),
+    review: 'Review',
+    openLargeFiles: 'Open Large files',
+    nothingHere: 'Nothing found',
+    unknownSize: 'Unknown',
+  },
+  categories: {
+    temp: {
+      title: 'Temporary files',
+      body: 'Leftovers apps were meant to delete. Only items untouched for a day are included.',
+    },
+    browserCache: {
+      title: 'Browser caches',
+      body: 'Copies of web pages and scripts. Browsers download them again when needed. Passwords, cookies and history are never included.',
+    },
+    appCache: {
+      title: 'App caches and crash reports',
+      body: 'Download caches and crash dumps that apps rebuild or no longer need.',
+    },
+    installers: {
+      title: 'Installers and archives',
+      body: 'Setup files, zips and disk images in Downloads and on the Desktop.',
+    },
+    oldDownloads: {
+      title: 'Old downloads',
+      body: 'Files in Downloads you have not opened or changed in a while.',
+    },
+    largeFiles: {
+      title: 'Large files',
+      body: 'Your biggest files. Check each one before removing it.',
+    },
+    recycleBin: {
+      title: 'Recycle Bin',
+      body: 'Files already deleted. Empty the Recycle Bin from your desktop to free this space.',
+    },
+  },
+  review: {
+    titleSafe: 'Review safe items',
+    titleCategory: (category: string) => `Review: ${category}`,
+    titleSelection: 'Review selected files',
+    description:
+      'Everything here goes to the Recycle Bin, so you can restore it from there. Safe items are ticked for you; your own files are not.',
+    selectAll: 'Select all',
+    selectNone: 'Select none',
+    selected: (n: string, size: string) => `${n} selected, ${size}`,
+    folderFiles: (n: string) => (n === '1' ? 'Folder, 1 file' : `Folder, ${n} files`),
+    showMore: (n: string) => `Show ${n} more`,
+    selectItem: (name: string) => `Select ${name}`,
+    lastUsed: (age: string) => `Last used ${age.toLowerCase()}`,
+    move: 'Move to Recycle Bin',
+    moving: 'Moving…',
+    browserHint: 'Close your browsers first, or files they are using will be skipped.',
+    confirmTitle: (n: string) =>
+      n === '1' ? 'Move 1 item to the Recycle Bin?' : `Move ${n} items to the Recycle Bin?`,
+    confirmBody: (size: string) =>
+      `This frees about ${size}. You can restore anything from the Recycle Bin if you change your mind.`,
+    confirmReview: (n: string) =>
+      n === '1'
+        ? 'This includes 1 of your own files. Make sure you no longer need it.'
+        : `This includes ${n} of your own files. Make sure you no longer need them.`,
+    resultTitle: 'Done',
+    resultFreed: (size: string) => `${size} moved to the Recycle Bin`,
+    resultNone: 'Nothing was moved',
+    outcomes: {
+      moved: 'Moved',
+      'in-use': 'In use, skipped',
+      blocked: 'Protected, skipped',
+      missing: 'Already gone',
+      failed: 'Could not be moved',
+    },
+    notMovedTitle: 'Not moved',
+    seeActivity: 'See activity',
+    close: 'Done',
+    toast: (n: string, size: string) =>
+      n === '1'
+        ? `Moved 1 item (${size}) to the Recycle Bin.`
+        : `Moved ${n} items (${size}) to the Recycle Bin.`,
+    failed: 'The items could not be moved.',
+  },
+  explore: {
+    mapLabel: (folder: string) => `Map of ${folder} by size`,
+    listLabel: 'Contents by size',
+    rest: 'Smaller items',
+    files: (n: string) => (n === '1' ? '1 file' : `${n} files`),
+    skipped: {
+      system: 'Not scanned: system folder',
+      excluded: 'Not scanned: excluded in Settings',
+      denied: 'Not scanned: Windows denied access',
+    },
+    showLargest: 'Show the largest files here',
+    allRoots: 'Scanned folders',
+    open: (name: string) => `Open ${name}`,
+  },
+  largeFiles: {
+    tableLabel: 'Largest files',
+    filters: 'Filters',
+    minSize: 'Size',
+    type: 'Type',
+    age: 'Last used',
+    safety: 'Safety',
+    location: 'In folder',
+    clearLocation: 'Show all folders',
+    any: 'Any',
+    sizeAtLeast: (size: string) => `${size} or more`,
+    unusedFor: (days: number) =>
+      `Not used for ${
+        (
+          { 30: '30 days', 90: '3 months', 365: 'a year', 730: '2 years' } as Record<number, string>
+        )[days] ?? `${days} days`
+      }`,
+    groups: {
+      video: 'Video',
+      images: 'Images',
+      audio: 'Audio',
+      installers: 'Installers',
+      archives: 'Archives',
+      diskImages: 'Disk images',
+      documents: 'Documents',
+      other: 'Other',
+    },
+    columns: {
+      name: 'Name',
+      folder: 'Folder',
+      type: 'Type',
+      size: 'Size',
+      used: 'Last used',
+      safety: 'Safety',
+    },
+    reviewSelected: 'Review selected',
+    selectionHint: 'Select files to review them. Protected files cannot be selected.',
+    listLimit: (n: string, size: string) => `Showing the ${n} biggest files of ${size} or more.`,
+  },
 } as const;

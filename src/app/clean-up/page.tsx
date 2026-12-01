@@ -1,12 +1,14 @@
 import type { Metadata } from 'next';
-import { TAB_QUERY_KEY } from '@config/ui_config';
+import { CLEANUP_UI, TAB_QUERY_KEY } from '@config/ui_config';
 import { SECTION_TEXT } from '@config/ui_text';
+import { CleanUpProvider } from '@/components/cleanup/CleanUpContext';
+import { CleanUpOverview } from '@/components/cleanup/CleanUpOverview';
+import { ExploreView } from '@/components/cleanup/ExploreView';
+import { LargeFilesView } from '@/components/cleanup/LargeFilesView';
+import { ScanControls } from '@/components/cleanup/ScanControls';
 import { SectionView } from '@/components/shell/SectionView';
-import { Button } from '@/components/ui/Button';
 
-const text = SECTION_TEXT.cleanUp;
-
-export const metadata: Metadata = { title: text.title };
+export const metadata: Metadata = { title: SECTION_TEXT.cleanUp.title };
 
 export default async function CleanUpPage({
   searchParams,
@@ -14,18 +16,21 @@ export default async function CleanUpPage({
   searchParams: Promise<Record<string, string | string[] | undefined>>;
 }) {
   const params = await searchParams;
+  const location = params[CLEANUP_UI.locationQueryKey];
   return (
-    <SectionView
-      section="cleanUp"
-      requestedTab={params[TAB_QUERY_KEY]}
-      actions={
-        <>
-          <p className="text-xs text-faint">{text.primaryActionUnavailable}</p>
-          <Button variant="primary" icon="scan" disabled>
-            {text.primaryAction}
-          </Button>
-        </>
-      }
-    />
+    <CleanUpProvider>
+      <SectionView
+        section="cleanUp"
+        requestedTab={params[TAB_QUERY_KEY]}
+        actions={<ScanControls />}
+        content={{
+          overview: <CleanUpOverview />,
+          explore: <ExploreView />,
+          'large-files': (
+            <LargeFilesView location={typeof location === 'string' ? location : null} />
+          ),
+        }}
+      />
+    </CleanUpProvider>
   );
 }

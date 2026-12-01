@@ -61,7 +61,11 @@ function runNext(nextArgs: string[]) {
   return spawn(process.execPath, [NEXT_BIN, ...nextArgs], {
     cwd: ROOT,
     stdio: 'inherit',
-    env: { ...process.env, [SESSION_TOKEN_ENV]: SESSION_TOKEN },
+    env: {
+      ...process.env,
+      [SESSION_TOKEN_ENV]: SESSION_TOKEN,
+      UV_THREADPOOL_SIZE: String(LAUNCHER.fileThreads),
+    },
   });
 }
 

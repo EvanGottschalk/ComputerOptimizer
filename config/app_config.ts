@@ -41,6 +41,12 @@ export const DATA_FILES = {
   activity: 'activity.jsonl',
 } as const;
 
+// Saving settings: retries when Windows briefly locks the file (antivirus, indexing).
+export const DATA_WRITE = {
+  renameAttempts: 5,
+  renameDelayMs: 40,
+} as const;
+
 // Security checks applied by src/proxy.ts to every request.
 export const SECURITY = {
   // Methods that never change anything and so don't need the session token.
@@ -60,6 +66,21 @@ export const API_ROUTES = {
   recycleBin: '/api/recycle-bin',
   settings: '/api/settings',
   activity: '/api/activity',
+  // Scans: GET = latest scan, POST = start one.
+  scan: '/api/scan',
+  scanById: (id: string) => `/api/scan/${id}`,
+  scanEvents: (id: string) => `/api/scan/${id}/events`,
+  scanTree: (id: string, nodeId: number | null) =>
+    `/api/scan/${id}/tree${nodeId === null ? '' : `?node=${nodeId}`}`,
+  scanFiles: (id: string) => `/api/scan/${id}/files`,
+  scanSuggestions: (id: string) => `/api/scan/${id}/suggestions`,
+  scanClean: (id: string) => `/api/scan/${id}/clean`,
+} as const;
+
+// Limits on what a scan request may ask for.
+export const SCAN_REQUEST = {
+  maxRoots: 10,
+  maxItemsPerClean: 50_000,
 } as const;
 
 // Reading Windows system information (src/server/platform).
@@ -110,6 +131,9 @@ export const LAUNCHER = {
   ],
   // Folders never walked when checking build freshness.
   buildInputsIgnore: ['node_modules', '.next'],
+  // Threads Node uses for file-system work (UV_THREADPOOL_SIZE, default 4). Scans read file
+  // details in parallel, so more threads make them much faster on SSDs.
+  fileThreads: 16,
   portProbeTimeoutMs: 1_000, // Max wait when checking whether another program owns the port.
   readyPollIntervalMs: 250, // How often to ping the server while waiting for it to start.
   readyTimeoutMs: 60_000, // Give up waiting for the server after this long.

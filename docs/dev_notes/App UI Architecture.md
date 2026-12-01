@@ -1,6 +1,6 @@
 # App UI Architecture
 
-*Last updated: 2026-11-30 · Status: **Shell, navigation, tabs, and shared overlays are built (Phase 1). The drive gauge shows live data (Phase 2).** Every tab currently shows its empty state, and the section content below is still planned. Update this as screens are built.*
+*Last updated: 2026-11-30 · Status: **Shell, navigation, tabs, and shared overlays are built (Phase 1). The drive gauge shows live data (Phase 2). Clean Up is built (Phase 3).** Speed Up and Settings tabs still show their empty states. Update this as screens are built.*
 
 ## 1. Layout (built)
 
@@ -61,27 +61,33 @@ Tabs are URL-driven (`?tab=`), so the browser back button and deep links work. A
 
 ## 3. Section Details and Connections
 
-### 3.1 Clean Up
-- **Header:** title, tabs, a scan-root picker (drives / folders), and the primary **Scan** button. While a scan runs, the button becomes **Cancel** and shows a progress ring.
+### 3.1 Clean Up — built (Phase 3)
+Details are in `Features/3 - Clean Up.md`.
+
+- **Header:**
+  - A "What to scan" picker (**Your user folder**, or each drive) and **Scan** / **Scan again**.
+  - While a scan runs, the picker becomes a progress ring, "Scanning", and **Cancel scan**.
+- **Every tab before a scan finishes** (`ScanGate`) shows an invitation to scan, the live progress panel (files, size, current folder), or why the last scan stopped.
 - **Overview:**
+  - The scan time and totals.
+  - The headline "**X can be freed safely**", how much more is in your own files, and a **Review safe items** button.
   - **Drive cards** (used / free bars).
-  - **Reclaimable headline** ("12.4 GB can be safely freed").
-  - **Category cards** (Temp, Browser caches, App caches, Recycle Bin, Old Downloads, Large files, Installers & archives). Each card shows its size, item count, and Safety badge.
-  - Clicking a card opens the **Review & Clean drawer** pre-filtered to that category.
-  - The "Large files" card opens the **Large Files** tab.
+  - **Category cards**: Temporary files, Browser caches, App caches and crash reports, Installers and archives, Old downloads, Large files, and Recycle Bin. Each shows its size, item count and Safety badge.
+  - A card's **Review** opens the drawer for that category. The Large files card links to the **Large files** tab. The Recycle Bin card is info only, with no button.
 - **Explore:**
-  - A **Treemap** of the current folder, with a breadcrumb trail and a sortable child list beside it.
-  - Clicking a rectangle or row drills down.
-  - The "Show largest files here" action opens **Large Files** filtered to that path.
-- **Large Files:**
-  - A filter bar: min size, file-type group, age, location, and safety level.
-  - A virtualized, sortable table with multi-select, and an "Open containing folder" action per row.
-  - A selection footer shows the total size and an **Add to Review** button, which opens the drawer.
-- **Review & Clean drawer (shared overlay):**
-  - The item list with checkboxes, Safety badges, and the total.
-  - **Move to Recycle Bin**, which shows a **Confirm dialog** (a stronger confirmation if any "Review" items are included).
-  - A results view (freed / skipped / blocked), with links to **Settings › Activity** and back to Overview, which re-runs the affected categories.
-- **Recycle Bin card:** info only (size + item count). It has a hint to empty the bin in Windows and no action button.
+  - Breadcrumbs, a **treemap** of the current folder, and a size list beside it.
+  - Click a folder tile or row to go inside. Unscanned folders are dashed, with the reason.
+  - **Show the largest files here** opens Large files with `?in=<folder>`.
+- **Large files:**
+  - Filters: size, type, last used, safety, plus the "In folder" chip from Explore, and search.
+  - A virtualized, sortable table with multi-select. Protected rows can't be ticked.
+  - A footer with the selected total and **Review selected**.
+  - *Not built:* "Open containing folder" (future).
+- **Review & Clean drawer:**
+  - Items with checkboxes. Safe items start ticked; your own files don't, unless picked in Large files.
+  - Size, path, last use, and Safety badge per item, plus a browser note when browser caches are included.
+  - **Move to Recycle Bin** opens the **Confirm dialog**: danger tone and a warning line when your own files are included, with focus on Cancel.
+  - A results view (freed, the count per outcome, and why each item wasn't moved), with **See activity** and **Done**. The screens refresh immediately.
 
 ### 3.2 Speed Up
 - **Overview:**

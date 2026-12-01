@@ -1,6 +1,6 @@
 # App Software Architecture
 
-*Last updated: 2026-11-30 · Status: **Phases 0 (scaffolding), 1 (app shell and design system) and 2 (safety core and local server) are built**. Later phases are still planned (see `Plans/1 - Initial Development Plan.md`). Update this as code lands.*
+*Last updated: 2026-11-30 · Status: **Phases 0 (scaffolding), 1 (app shell and design system), 2 (safety core and local server) and 3 (Clean Up) are built**. Later phases are still planned (see `Plans/1 - Initial Development Plan.md`). Update this as code lands.*
 
 > **Next.js 16 notes that affect later phases**
 > - `middleware.ts` has been renamed to **`proxy.ts`**. With a `src/` folder it lives at **`src/proxy.ts`**.
@@ -11,6 +11,16 @@
 > **TanStack Table is v9:** use `useTable` with an explicit `tableFeatures({...})` registry. The package ships agent guidance in `node_modules/@tanstack/react-table/skills/`.
 
 ## 0. What Exists Today
+
+### Phase 3: Clean Up
+See `Features/3 - Clean Up.md` for the full description.
+
+| Area | Files | Notes |
+|---|---|---|
+| Scanner | `src/server/scan/{walker,tree,categories,scanManager,views,routeHelpers}.ts`, `config/cleanup_config.ts` (`SCAN`, `CLEANUP_CATEGORIES`, `FILE_TYPE_GROUPS`) | Async, bounded-parallel, read-only walk that never follows links. Folder tree + biggest-files heap. Category detection is checked by the pathGuard. One scan at a time, kept in memory. |
+| API | `src/app/api/scan/route.ts`, `src/app/api/scan/[id]/{route,events,tree,files,suggestions,clean}` | SSE progress. Cleanup takes item ids only. |
+| UI | `src/components/cleanup/*`, `src/app/clean-up/page.tsx`, `src/lib/{scanTypes,treemap}.ts`, `src/hooks/useDrives.ts` | Overview / Explore (squarified treemap) / Large files, plus the Review & Clean drawer. |
+| Launcher | `scripts/launch.ts` | Sets `UV_THREADPOOL_SIZE` = `LAUNCHER.fileThreads` (16). |
 
 ### Phase 2: Safety core and local server
 See `Features/2 - Safety Core and Local Server.md` for the full description.
@@ -149,16 +159,19 @@ tests/
   - The path must be **strictly inside** an allowed root (the scan roots, from Phase 3).
 - Every action module calls it. There is no other route to `trash()`.
 
-### 3.3 Scan Engine (`src/server/scan`)
-- Runs in a **worker thread** so the API stays responsive.
-- Iterative `fs.opendir` walk with bounded concurrency. It uses `lstat` and never follows links/junctions, and it skips excluded/protected paths. `EACCES`/`EPERM` errors are counted, not thrown.
-- Outputs:
-  - a compact **size tree** (folder → aggregated bytes/count)
-  - a **top-N largest files** heap
-  - per-extension totals
-- Scans are kept in memory by `scanId`, and only the latest scan per root set is kept.
-- Progress is posted to the main thread, throttled, and exposed as **SSE** (`text/event-stream`).
-- **Category detectors** (`scan/categories/*.ts`) each implement `detect(ctx) → CleanupItem[]`. A `CleanupItem` is `{ id, path, bytes, category, safety: 'safe'|'review'|'protected', reason, lastAccessed? }`.
+### 3.3 Scan Engine (`src/server/scan`) — built
+- **Runs on the main thread with async I/O,** not in a worker thread (see Plan 1, Phase 3 notes).
+  - Up to `SCAN.concurrency` folders are read at once, and file details are read in batches.
+  - The launcher raises `UV_THREADPOOL_SIZE` so those reads really run in parallel.
+  - The API stays responsive during a scan.
+- It's an `fs.opendir` + `lstat` walk that never follows links/junctions. System folders and the user's exclusions aren't entered. Unreadable folders are marked and counted, not thrown.
+- **Outputs:**
+  - a **folder tree** (aggregated bytes/files, newest modification time, the 12 biggest files per folder)
+  - a **top-5,000 largest files** heap (each ≥ 10 MB)
+  - the category suggestions
+- The latest scan is kept in memory by `scanId`. A new scan cancels a running one.
+- Progress is throttled and exposed as **SSE** (`text/event-stream`).
+- **Category detection** (`categories.ts`) runs as hooks during the walk, plus `finish()`. It produces `CleanupItem { id, path, name, kind, bytes, files, usedMs, category, safety: 'safe'|'review' }`. Each item must pass `checkPath`; Protected things are never suggested.
 
 ### 3.4 Actions (`src/server/actions`)
 - `recycle.ts` (**built**):
@@ -201,13 +214,13 @@ All inputs are validated with zod. All non-GET calls require the session token. 
 |---|---|---|
 | GET | `/api/health` ✅ | `{ ok, name, version }` |
 | GET | `/api/drives` ✅ | Drives with total/free |
-| POST | `/api/scan` | Start a scan `{ roots[] }` → `{ scanId }` |
-| GET | `/api/scan/:id/events` | SSE progress / done / error |
-| DELETE | `/api/scan/:id` | Cancel a scan |
-| GET | `/api/scan/:id/tree?path=` | Children of a folder with sizes |
-| GET | `/api/scan/:id/files` | Largest files with filters (size, ext group, age, path) |
-| GET | `/api/cleanup/suggestions` | Category items for the latest scan |
-| POST | `/api/cleanup/execute` | `{ itemIds[] }` → move to Recycle Bin, per-item results |
+| GET / POST | `/api/scan` ✅ | Latest scan / start a scan `{ roots? }` → `{ scan }` |
+| GET / DELETE | `/api/scan/:id` ✅ | Summary / cancel |
+| GET | `/api/scan/:id/events` ✅ | SSE: `progress` … `finished` |
+| GET | `/api/scan/:id/tree?node=` ✅ | One folder (subfolders, biggest files, "smaller items") |
+| GET | `/api/scan/:id/files` ✅ | The largest files (the browser filters them) |
+| GET | `/api/scan/:id/suggestions` ✅ | Categories + Recycle Bin info (replaces the planned `/api/cleanup/suggestions`) |
+| POST | `/api/scan/:id/clean` ✅ | `{ itemIds[] }` → move to Recycle Bin, per-item results (replaces the planned `/api/cleanup/execute`) |
 | GET | `/api/recycle-bin` ✅ | Recycle Bin size + item count (info only; no emptying in V1) |
 | GET | `/api/system/snapshot` | CPU, RAM, disk, uptime, top processes |
 | GET | `/api/startup` | Startup items |
@@ -222,7 +235,7 @@ All inputs are validated with zod. All non-GET calls require the session token. 
 
 ## 5. Client Data Flow
 - Pages are client components that fetch through `lib/apiClient.ts` (built). It adds the token to changes and throws `ApiError` with the server's message, which pages show in toasts.
-- `useScanStream(scanId)` subscribes to SSE and holds progress state.
+- `CleanUpProvider` (`src/components/cleanup/CleanUpContext.tsx`) subscribes to SSE with `EventSource` and holds the scan, suggestions and review drawer for all Clean up tabs.
 - Live panels (snapshot, processes) use `usePolling(interval)` with the intervals from `config/app_config.ts`, and pause when the tab is hidden.
 - Scan results and settings are kept in a small React context so the sidebar disk meter and the Speed Up recommendations can reuse them.
 

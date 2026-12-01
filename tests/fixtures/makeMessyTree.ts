@@ -67,6 +67,11 @@ export interface MakeMessyTreeOptions {
   largeBytes?: number;
   /** Create a junction inside the profile pointing at the fake Windows folder. Default true. */
   withJunction?: boolean;
+  /**
+   * Folder to create the fixture in. Default: the system temp folder. Note that on Windows
+   * that is inside AppData, where the app treats non-cache files as app-owned (Protected).
+   */
+  parentDir?: string;
 }
 
 const FIXTURE_PREFIX = 'co-fixture-';
@@ -122,7 +127,8 @@ export async function makeMessyTree(options: MakeMessyTreeOptions = {}): Promise
   const largeBytes = options.largeBytes ?? 8 * 1024 * 1024;
   const withJunction = options.withJunction ?? true;
 
-  const root = await mkdtemp(path.join(os.tmpdir(), FIXTURE_PREFIX));
+  const parentDir = path.resolve(options.parentDir ?? os.tmpdir());
+  const root = await mkdtemp(path.join(parentDir, FIXTURE_PREFIX));
   const now = Date.now();
   const files: FixtureFile[] = [];
 
@@ -159,7 +165,7 @@ export async function makeMessyTree(options: MakeMessyTreeOptions = {}): Promise
 
   const cleanup = async () => {
     // Safety: only ever delete our own temp fixture folder.
-    const expectedParent = path.resolve(os.tmpdir());
+    const expectedParent = parentDir;
     if (
       path.dirname(path.resolve(root)) !== expectedParent ||
       !path.basename(root).startsWith(FIXTURE_PREFIX)
