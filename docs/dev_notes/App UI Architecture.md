@@ -1,33 +1,40 @@
 # App UI Architecture
 
-*Last updated: 2026-11-30 · Status: Planned (see `Plans/1 - Initial Development Plan.md`). Update this as screens are built.*
+*Last updated: 2026-11-30 · Status: **Shell, navigation, tabs, and shared overlays are built (Phase 1).** Every tab currently shows its empty state, and the section content below is still planned. Update this as screens are built.*
 
-## 1. Layout
+## 1. Layout (built)
 
 ```
-┌───────────┬──────────────────────────────────────────────────┐
-│  SIDEBAR  │  SECTION HEADER  (title · tabs · primary action) │
-│           ├──────────────────────────────────────────────────┤
-│  ◈ Logo   │                                                  │
-│           │                                                  │
-│  ▣ Clean  │                 SECTION CONTENT                  │
-│    Up     │                                                  │
-│  ⚡ Speed  │                                                  │
-│    Up     │                                                  │
-│  ⚙ Settings│                                                 │
-│           │                                                  │
-│ ───────── │                                                  │
-│ C: ▓▓▓░ 62%│                                                 │
-└───────────┴──────────────────────────────────────────────────┘
-         Overlays: Review & Clean drawer (right) · Confirm dialog · Toasts (bottom-right)
+┌────────────────┬─────────────────────────────────────────────────────┐
+│ ◈ Computer…    │  Clean up                       [reason]  [ Scan ]  │
+│                │  See what fills your drives…                        │
+│ ▌ Clean up     │  Overview   Explore   Large files                   │
+│   Speed up     │  ─────────                                          │
+│   Settings     │                                                     │
+│                │  ┌ empty state / section content ────────────────┐  │
+│                │  └───────────────────────────────────────────────┘  │
+│  ▐█ C: 84%     │                                                     │
+│  ▐█ 402 of 476 │                                                     │
+│  ─────────────  │                                                    │
+│  ⇤ Collapse    │                                                     │
+└────────────────┴─────────────────────────────────────────────────────┘
+   Overlays: Drawer (right) · Confirm dialog (centre) · Toasts (bottom-right)
 ```
 
-- **Sidebar** (persistent): logo, the three section links with an active indicator, a collapse toggle, and the **Disk Mini Meter** (system drive usage; clicking it goes to Clean Up › Overview).
+- **Sidebar** (persistent, sticky):
+  - The wafer logo and app name (links to `/clean-up`).
+  - The three section links. The active one gets an accent bar, a highlighted icon, and `aria-current`.
+  - The **drive gauge**: a vertical thin-film tube for the system drive. Clicking it goes to Clean up › Overview. It shows an empty state until there is drive data.
+  - The collapse toggle (≥ 1024px only, remembered in localStorage).
 - **Responsive:**
-  - ≥ 1024px: full sidebar.
-  - 640–1023px: icon rail with tooltips.
-  - < 640px: top bar with section icons.
-- The look is light-weight, clean, and futuristic. It uses a **dark theme by default** (Light is optional): frosted panels on a deep neutral background, one accent gradient for primary actions and the progress rings, and thin dividers. All tokens are in `config/ui_config.ts`.
+  - ≥ 1024px: full sidebar (248px), collapsible to the rail.
+  - 640–1023px: icon rail (76px) with tooltips. The gauge tube stays; its text hides.
+  - < 640px: a top bar (60px) with the logo left and section icons right. The active one gets an underline on the bar edge. The gauge is hidden.
+- **Section header:**
+  - An expanded-width title, a one-line description, and optional actions on the right.
+  - Underline tabs below, which scroll horizontally on narrow screens.
+- **Look:** the "Cleanroom" design language, dark by default with an optional light theme. See `Features/1 - App Shell and Design System.md`. All tokens are in `config/ui_config.ts`.
+- **Hidden route:** `/preview` (design review). It isn't linked from the sidebar, but it renders inside the shell.
 
 ## 2. Routes and Navigation Map
 
@@ -47,9 +54,10 @@
    ├─ safety
    ├─ activity
    └─ about
+/preview                (hidden) design review: every component with sample data + theme switch
 ```
 
-Tabs are URL-driven (`?tab=`), so the browser back button and deep links work.
+Tabs are URL-driven (`?tab=`), so the browser back button and deep links work. An unknown or missing tab falls back to the section's first tab. Section and tab definitions live in `SECTIONS` (`config/ui_config.ts`).
 
 ## 3. Section Details and Connections
 
@@ -101,10 +109,13 @@ Tabs are URL-driven (`?tab=`), so the browser back button and deep links work.
 - **About:** version, data folder path, **Reset settings** (confirm dialog).
 
 ## 4. Cross-Cutting UI Elements
+
+The building blocks for these (`Drawer`, `ConfirmDialog`, `Toast`/`useToast`) exist as of Phase 1. The flows that use them arrive in Phases 3–5.
+
 | Element | Triggered from | Leads to |
 |---|---|---|
 | Review & Clean drawer | Clean Up cards, Large Files selection, Speed Up Quick Wins | Confirm dialog → results → Activity |
 | Confirm dialog | Any mutating action | Executes the action |
 | Toasts (with Undo) | Startup toggle, power switch, clean results | Undo, or Settings › Activity |
-| Disk Mini Meter | Sidebar | Clean Up › Overview |
+| Drive gauge | Sidebar | Clean Up › Overview |
 | Stale-scan banner | Settings › Scanning change | Re-scan in Clean Up |

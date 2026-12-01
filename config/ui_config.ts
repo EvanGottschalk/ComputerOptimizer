@@ -1,10 +1,12 @@
-// Design tokens and layout configuration for the UI.
-// Phase 0 seeds the theme palette + fonts; Phase 1 expands this into the full design system
-// (radii, spacing, motion, sidebar items, breakpoints).
+// Design system ("cleanroom") and layout configuration.
 //
-// How it is consumed: src/lib/themeVars.ts turns the active theme into CSS custom properties
-// (prefixed with CSS_VAR_PREFIX) that src/app/layout.tsx sets on <html>. src/app/globals.css
-// maps those variables onto Tailwind theme tokens (bg-background, text-muted, ...).
+// How it is consumed: src/lib/themeVars.ts turns THEMES + TOKENS into CSS custom properties
+// (prefixed with CSS_VAR_PREFIX). src/app/layout.tsx injects them as a <style> block:
+//   :root { layout/type tokens }   [data-theme="dark"] { colours }   [data-theme="light"] { colours }
+// src/app/globals.css maps those variables onto Tailwind tokens (bg-panel, text-muted, ...).
+//
+// Convention: Tailwind's built-in scale utilities (p-4, gap-2, text-sm) may be used in components.
+// Any CUSTOM value (colour, width, radius, font, duration) must come from this file.
 
 export const CSS_VAR_PREFIX = '--co-';
 
@@ -13,36 +15,182 @@ export type ThemeName = 'dark' | 'light';
 // Dark is the default theme (Plan 1, §6).
 export const DEFAULT_THEME: ThemeName = 'dark';
 
-// Attribute on <html> that records the active theme, for theme-specific CSS.
+// Attribute on <html> that records the active theme.
 export const THEME_ATTRIBUTE = 'data-theme';
 
-// Every theme must define the same keys. Keys are camelCase; they become kebab-case CSS vars
+// localStorage key for the theme picked in the design preview (Settings persists it from Phase 5).
+export const THEME_STORAGE_KEY = 'co-theme';
+
+// Every theme must define the same keys. camelCase keys become kebab-case CSS vars
 // (e.g. textMuted -> --co-text-muted).
 export const THEMES = {
+  // "Cleanroom at night": blue-slate (not near-black), UV-lamp periwinkle accent.
   dark: {
-    background: '#07090f', // App background (deep blue-black).
-    backgroundGlow: 'rgba(94, 231, 255, 0.08)', // Soft radial glow behind content.
-    surface: 'rgba(255, 255, 255, 0.04)', // Frosted panel fill.
-    surfaceBorder: 'rgba(255, 255, 255, 0.08)', // Thin panel outline.
-    text: '#e6e9f2', // Primary text.
-    textMuted: '#8a93a8', // Secondary text.
-    accent: '#5ee7ff', // Primary accent (cyan).
-    accentAlt: '#8b5cff', // Second gradient stop (violet).
+    background: '#121821',
+    backgroundRaised: '#161D27', // Sidebar / header strip.
+    panel: '#19212D',
+    panelHover: '#1E2836',
+    line: '#263244', // 1px borders + dividers.
+    lineStrong: '#34435A',
+    text: '#E7ECF3',
+    textMuted: '#8D9AAE',
+    textFaint: '#5E6B80',
+    accent: '#A99BFF', // UV-lamp periwinkle: primary actions, focus, active nav.
+    accentHover: '#BCB1FF',
+    accentInk: '#16122E', // Text on top of the accent colour.
+    accentSoft: 'rgba(169, 155, 255, 0.14)',
+    safe: '#6FD6A4',
+    safeSoft: 'rgba(111, 214, 164, 0.14)',
+    review: '#F0C462',
+    reviewSoft: 'rgba(240, 196, 98, 0.14)',
+    protected: '#8FA3BD',
+    protectedSoft: 'rgba(143, 163, 189, 0.16)',
+    danger: '#FF8A8A',
+    dangerSoft: 'rgba(255, 138, 138, 0.14)',
+    // Thin-film "silicon wafer" iridescence. Used ONLY on the drive gauge + scan progress.
+    filmA: '#7DE2D1',
+    filmB: '#A99BFF',
+    filmC: '#F7A8D8',
+    scrim: 'rgba(6, 9, 14, 0.62)', // Behind dialogs/drawers.
   },
+  // "Cleanroom white": cool off-white with the same structure.
   light: {
-    background: '#f5f7fb',
-    backgroundGlow: 'rgba(139, 92, 255, 0.08)',
-    surface: 'rgba(255, 255, 255, 0.7)',
-    surfaceBorder: 'rgba(15, 23, 42, 0.08)',
-    text: '#0f172a',
-    textMuted: '#5b6478',
-    accent: '#0ea5c6',
-    accentAlt: '#7c3aed',
+    background: '#EEF1F5',
+    backgroundRaised: '#E6EAF0',
+    panel: '#FFFFFF',
+    panelHover: '#F6F8FB',
+    line: '#DCE2EA',
+    lineStrong: '#C3CCD8',
+    text: '#162030',
+    textMuted: '#56637A',
+    textFaint: '#8793A6',
+    accent: '#5B4BDB',
+    accentHover: '#4B3BC9',
+    accentInk: '#FFFFFF',
+    accentSoft: 'rgba(91, 75, 219, 0.10)',
+    safe: '#1E9E68',
+    safeSoft: 'rgba(30, 158, 104, 0.12)',
+    review: '#B7800F',
+    reviewSoft: 'rgba(183, 128, 15, 0.12)',
+    protected: '#5C708C',
+    protectedSoft: 'rgba(92, 112, 140, 0.12)',
+    danger: '#D14343',
+    dangerSoft: 'rgba(209, 67, 67, 0.10)',
+    filmA: '#2FB8A4',
+    filmB: '#6E5CE6',
+    filmC: '#E27BB9',
+    scrim: 'rgba(22, 32, 48, 0.36)',
   },
 } as const satisfies Record<ThemeName, Record<string, string>>;
 
-// System font stacks: no web-font download, so the app works fully offline.
-export const FONTS = {
-  sans: "'Segoe UI Variable', 'Segoe UI', system-ui, -apple-system, Roboto, sans-serif",
-  mono: "'Cascadia Code', Consolas, ui-monospace, monospace",
+export type ThemeTokens = { [K in keyof (typeof THEMES)['dark']]: string };
+
+// Theme-independent tokens, emitted on :root.
+export const TOKENS = {
+  // Typography. Archivo Variable is bundled locally (@fontsource-variable/archivo, wdth axis),
+  // so the app works offline. Titles use the font's expanded width; body uses normal width.
+  fontSans: "'Archivo Variable', 'Segoe UI', system-ui, sans-serif",
+  fontMono: "'Cascadia Code', Consolas, ui-monospace, monospace", // File paths only.
+  titleStretch: '125%',
+  titleWeight: '620',
+  titleSize: '2.375rem',
+  titleTracking: '-0.015em',
+  headingStretch: '112%',
+  // Radii follow hierarchy rather than one value everywhere.
+  radiusPanel: '14px',
+  radiusControl: '8px',
+  radiusChip: '999px',
+  // Layout.
+  sidebarWidth: '248px',
+  sidebarRail: '76px',
+  topbarHeight: '60px',
+  contentMaxWidth: '1180px',
+  drawerWidth: '460px',
+  dialogWidth: '28rem',
+  // Motion. Reduced-motion users get 0ms via globals.css.
+  durationFast: '140ms',
+  durationBase: '240ms',
+  durationGauge: '1100ms', // The one orchestrated moment: the drive gauge filling on load.
+  easeOut: 'cubic-bezier(0.22, 1, 0.36, 1)',
+} as const;
+
+// Responsive breakpoints (px). These equal Tailwind's defaults (sm, lg), which components use
+// directly as `sm:` / `lg:` variants: < sm = top bar, sm..lg = icon rail, >= lg = full sidebar.
+export const BREAKPOINTS = { sm: 640, lg: 1024 } as const;
+
+// Sidebar behaviour.
+export const SIDEBAR = {
+  collapsedStorageKey: 'co-sidebar-collapsed', // localStorage key for the collapse toggle.
+  changeEvent: 'co-sidebar-change', // Window event fired when the toggle changes in this tab.
+  // Gauge colour thresholds (fraction of the drive used).
+  gaugeWarnAt: 0.85,
+  gaugeCriticalAt: 0.95,
+} as const;
+
+// App sections, in sidebar order. `icon` keys map to icons in src/components/ui/icons.ts.
+// Tab ids double as the `?tab=` URL value.
+export const SECTIONS = {
+  cleanUp: {
+    href: '/clean-up',
+    icon: 'cleanUp',
+    tabs: ['overview', 'explore', 'large-files'],
+  },
+  speedUp: {
+    href: '/speed-up',
+    icon: 'speedUp',
+    tabs: ['overview', 'startup', 'processes'],
+  },
+  settings: {
+    href: '/settings',
+    icon: 'settings',
+    tabs: ['general', 'scanning', 'safety', 'activity', 'about'],
+  },
+} as const;
+
+export type SectionId = keyof typeof SECTIONS;
+export type TabId<S extends SectionId> = (typeof SECTIONS)[S]['tabs'][number];
+
+// Where "/" sends the user.
+export const HOME_SECTION: SectionId = 'cleanUp';
+
+// Query-string key used for tabs.
+export const TAB_QUERY_KEY = 'tab';
+
+// Hidden route that shows every component with sample data, for design review.
+export const PREVIEW_ROUTE = '/preview';
+
+// Size formatting. 'decimal' = GB (1000-based, matches Windows' drive labels on disk boxes);
+// 'binary' = GiB (1024-based, matches what File Explorer actually shows). Settings will let
+// the user pick from Phase 5.
+export const SIZE_UNITS = {
+  default: 'binary' as 'binary' | 'decimal',
+  decimal: { base: 1000, labels: ['B', 'KB', 'MB', 'GB', 'TB', 'PB'] },
+  // Windows labels 1024-based sizes as KB/MB/GB, so we do too (users compare with Explorer).
+  binary: { base: 1024, labels: ['B', 'KB', 'MB', 'GB', 'TB', 'PB'] },
+  maxFractionDigits: 1,
+} as const;
+
+// Toasts.
+export const TOAST = {
+  durationMs: 6000, // Auto-dismiss after this long (paused while hovered/focused).
+  max: 3, // Oldest toasts are dropped beyond this.
+} as const;
+
+// Data tables.
+export const DATA_TABLE = {
+  rowHeight: 44, // px; used by the virtualizer's size estimate.
+  overscan: 8,
+  defaultHeight: 420, // px; scroll viewport height when the caller does not set one.
+} as const;
+
+// Icons (lucide-react). Sizes in px.
+export const ICON = {
+  sizes: { sm: 14, md: 18, lg: 22 },
+  strokeWidth: 1.75,
+} as const;
+
+// Progress ring geometry.
+export const PROGRESS_RING = {
+  size: 44,
+  stroke: 4,
 } as const;

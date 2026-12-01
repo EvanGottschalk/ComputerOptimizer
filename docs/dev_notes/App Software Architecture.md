@@ -1,8 +1,30 @@
 # App Software Architecture
 
-*Last updated: 2026-11-30 · Status: **Phase 0 (scaffolding) built**. Later phases are still planned (see `Plans/1 - Initial Development Plan.md`). Update this as code lands.*
+*Last updated: 2026-11-30 · Status: **Phases 0 (scaffolding) and 1 (app shell and design system) built**. Later phases are still planned (see `Plans/1 - Initial Development Plan.md`). Update this as code lands.*
 
-## 0. What Exists Today (Phase 0)
+> **Next.js 16 notes that affect later phases**
+> - `middleware.ts` has been renamed to **`proxy.ts`**, so the Phase 2 security checks go in `proxy.ts`.
+> - Page `searchParams` and `params` are **Promises**.
+> - The bundled docs are in `node_modules/next/dist/docs/` (see `AGENTS.md`).
+>
+> **TanStack Table is v9:** use `useTable` with an explicit `tableFeatures({...})` registry. The package ships agent guidance in `node_modules/@tanstack/react-table/skills/`.
+
+## 0. What Exists Today
+
+### Phase 1: App shell and design system
+See `Features/1 - App Shell and Design System.md` for the full description.
+
+| Area | Files | Notes |
+|---|---|---|
+| Design tokens | `config/ui_config.ts`, `src/lib/themeVars.ts`, `src/lib/themeScript.ts`, `src/app/globals.css` | `themeCss()` emits `:root` tokens plus one colour block per `[data-theme]`. It's injected in `<head>` with a pre-paint theme script. Tailwind tokens are mapped in `globals.css`. |
+| Copy | `config/ui_text.ts`, `config/safety.ts` | Nav, section and tab copy, empty states, component strings, safety labels. |
+| Shell | `src/components/shell/*` | AppShell, Sidebar (responsive and collapsible), DriveGauge, WaferMark, SectionHeader (URL tabs), SectionView, PageContainer. |
+| Components | `src/components/ui/*` | Button, Panel, StatCard, SafetyBadge, SizeBar, ProgressRing, EmptyState, ConfirmDialog, Drawer, Toast, DataTable (TanStack Table v9 + Virtual), icons (lucide-react). |
+| Routes | `src/app/{clean-up,speed-up,settings,preview}/page.tsx`, `src/app/page.tsx` | `/` redirects to `/clean-up`. `/preview` is the hidden design-review page. |
+| Helpers | `src/lib/format.ts`, `src/lib/sections.ts`, `src/lib/cn.ts` | `formatBytes` (1024-based, Windows-style labels), `formatAge`, `toPercent`; tab resolution; class joining. |
+| New deps | `@fontsource-variable/archivo`, `lucide-react`, `@tanstack/react-table` (v9), `@tanstack/react-virtual` | All local, so the app needs no network. |
+
+### Phase 0: Scaffolding
 
 | Area | Files | Notes |
 |---|---|---|
@@ -79,14 +101,14 @@ src/
     platform/               # PlatformAdapter interface, windows.ts, scripts/*.ps1
     settings/store.ts
     log/activityLog.ts
-middleware.ts               # applies security checks to /api/*
+proxy.ts                    # applies security checks to /api/* (Next 16 renamed middleware → proxy)
 tests/
   unit/  integration/  e2e/  fixtures/makeMessyTree.ts
 ```
 
 ## 3. Key Modules
 
-### 3.1 Security (`src/server/security`, `middleware.ts`)
+### 3.1 Security (`src/server/security`, `proxy.ts`)
 - The server binds to `127.0.0.1` only.
 - **Host check:** the `Host` header must be `127.0.0.1:<port>` or `localhost:<port>`. This blocks DNS rebinding.
 - **Origin check:** for any request carrying `Origin`, the Origin must match the same allowlist. This blocks other websites from calling the API.

@@ -1,0 +1,76 @@
+import Link from 'next/link';
+import { SECTIONS, SIDEBAR } from '@config/ui_config';
+import { GAUGE_TEXT } from '@config/ui_text';
+import { cn } from '@/lib/cn';
+import { formatBytes, toPercent } from '@/lib/format';
+
+export interface DriveUsage {
+  drive: string;
+  usedBytes: number;
+  totalBytes: number;
+}
+
+/**
+ * The app's one bold element: a vertical "test tube" of the system drive, filled with the
+ * thin-film gradient up to the used fraction. It fills once on load.
+ * `textClassName` lets the sidebar hide the text in rail mode (CSS only, no layout shift).
+ */
+export function DriveGauge({
+  usage,
+  textClassName,
+  tall = false,
+}: {
+  usage: DriveUsage | null;
+  textClassName?: string;
+  tall?: boolean;
+}) {
+  const tube = cn(
+    'relative w-3 shrink-0 overflow-hidden rounded-chip bg-line',
+    tall ? 'h-40' : 'h-24',
+  );
+
+  if (!usage) {
+    return (
+      <div className="flex items-end gap-3">
+        <div className={cn(tube, 'border border-dashed border-line-strong bg-transparent')} />
+        <p className={cn('text-xs leading-snug text-faint', textClassName)}>{GAUGE_TEXT.noData}</p>
+      </div>
+    );
+  }
+
+  const fraction = usage.totalBytes > 0 ? usage.usedBytes / usage.totalBytes : 0;
+  const percent = toPercent(fraction);
+  const freeBytes = Math.max(0, usage.totalBytes - usage.usedBytes);
+  const freeTone =
+    fraction >= SIDEBAR.gaugeCriticalAt
+      ? 'text-danger'
+      : fraction >= SIDEBAR.gaugeWarnAt
+        ? 'text-review'
+        : 'text-muted';
+
+  return (
+    <Link
+      href={SECTIONS.cleanUp.href}
+      aria-label={GAUGE_TEXT.ariaLabel(usage.drive, percent)}
+      title={GAUGE_TEXT.openCleanUp}
+      className="group/gauge flex items-end gap-3 rounded-control"
+    >
+      <div className={tube}>
+        <div
+          className="film gauge-fill absolute inset-x-0 bottom-0"
+          style={{ height: `${percent}%` }}
+        />
+      </div>
+      <div className={cn('min-w-0', textClassName)}>
+        <p className="flex items-baseline gap-2">
+          <span className="type-heading text-lg text-ink">{usage.drive}</span>
+          <span className="text-sm text-muted">{percent}%</span>
+        </p>
+        <p className="text-xs text-muted group-hover/gauge:text-ink">
+          {GAUGE_TEXT.used(formatBytes(usage.usedBytes), formatBytes(usage.totalBytes))}
+        </p>
+        <p className={cn('text-xs', freeTone)}>{GAUGE_TEXT.free(formatBytes(freeBytes))}</p>
+      </div>
+    </Link>
+  );
+}

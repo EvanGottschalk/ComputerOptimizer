@@ -18,7 +18,7 @@ export const SITE_DESCRIPTION =
 export const SITE_ROBOTS = { index: false, follow: false } as const;
 
 // Browser chrome tint + native control scheme. Dark is the default theme (Plan 1, §6).
-export const SITE_THEME_COLOR = '#07090f';
+export const SITE_THEME_COLOR = '#121821'; // Matches THEMES.dark.background in ui_config.ts.
 export const SITE_COLOR_SCHEME: 'dark' | 'light' | 'normal' | 'dark light' | 'light dark' =
   'dark light';
 

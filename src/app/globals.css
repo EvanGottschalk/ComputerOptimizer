@@ -1,20 +1,47 @@
 @import 'tailwindcss';
 
 /*
- * Colour and font VALUES live in config/ui_config.ts and are set on <html> as --co-* variables
- * by src/app/layout.tsx. This file only maps those variables onto Tailwind tokens.
+ * Token VALUES live in config/ui_config.ts and arrive as --co-* variables (see src/lib/themeVars.ts,
+ * injected by src/app/layout.tsx). This file only maps them onto Tailwind tokens and defines a few
+ * named styles that need more than one utility.
  */
 @theme inline {
   --color-background: var(--co-background);
-  --color-background-glow: var(--co-background-glow);
-  --color-surface: var(--co-surface);
-  --color-surface-border: var(--co-surface-border);
-  --color-text: var(--co-text);
+  --color-raised: var(--co-background-raised);
+  --color-panel: var(--co-panel);
+  --color-panel-hover: var(--co-panel-hover);
+  --color-line: var(--co-line);
+  --color-line-strong: var(--co-line-strong);
+  --color-ink: var(--co-text);
   --color-muted: var(--co-text-muted);
+  --color-faint: var(--co-text-faint);
   --color-accent: var(--co-accent);
-  --color-accent-alt: var(--co-accent-alt);
+  --color-accent-hover: var(--co-accent-hover);
+  --color-accent-ink: var(--co-accent-ink);
+  --color-accent-soft: var(--co-accent-soft);
+  --color-safe: var(--co-safe);
+  --color-safe-soft: var(--co-safe-soft);
+  --color-review: var(--co-review);
+  --color-review-soft: var(--co-review-soft);
+  --color-protected: var(--co-protected);
+  --color-protected-soft: var(--co-protected-soft);
+  --color-danger: var(--co-danger);
+  --color-danger-soft: var(--co-danger-soft);
+  --color-scrim: var(--co-scrim);
+
   --font-sans: var(--co-font-sans);
   --font-mono: var(--co-font-mono);
+
+  --radius-panel: var(--co-radius-panel);
+  --radius-control: var(--co-radius-control);
+  --radius-chip: var(--co-radius-chip);
+}
+
+html {
+  color-scheme: dark;
+}
+html[data-theme='light'] {
+  color-scheme: light;
 }
 
 html,
@@ -23,13 +50,108 @@ body {
 }
 
 body {
-  background-color: var(--co-background);
-  background-image: radial-gradient(
-    ellipse 80% 60% at 50% -10%,
-    var(--co-background-glow),
-    transparent
-  );
+  background: var(--co-background);
   color: var(--co-text);
   font-family: var(--co-font-sans);
+  font-variant-numeric: tabular-nums; /* Sizes and percentages line up in columns. */
   -webkit-font-smoothing: antialiased;
+}
+
+/* One visible, consistent keyboard focus ring everywhere. */
+:focus-visible {
+  outline: 2px solid var(--co-accent);
+  outline-offset: 2px;
+}
+
+::selection {
+  background: var(--co-accent-soft);
+}
+
+/* Section titles: Archivo's expanded width is the app's typographic signature. */
+.type-title {
+  font-stretch: var(--co-title-stretch);
+  font-weight: var(--co-title-weight);
+  font-size: var(--co-title-size);
+  letter-spacing: var(--co-title-tracking);
+  line-height: 1.05;
+}
+.type-heading {
+  font-stretch: var(--co-heading-stretch);
+  font-weight: 600;
+}
+
+/* Thin-film "silicon wafer" iridescence. Reserved for the drive gauge and scan progress. */
+.film {
+  background-image: linear-gradient(
+    120deg,
+    var(--co-film-a),
+    var(--co-film-b) 45%,
+    var(--co-film-c) 80%,
+    var(--co-film-b)
+  );
+  background-size: 220% 100%;
+  animation: film-sheen 6s var(--co-ease-out) infinite alternate;
+}
+@keyframes film-sheen {
+  from {
+    background-position: 0% 50%;
+  }
+  to {
+    background-position: 100% 50%;
+  }
+}
+
+/* The one orchestrated load moment: the gauge fills from empty. */
+@keyframes gauge-fill {
+  from {
+    transform: scaleY(0);
+  }
+}
+.gauge-fill {
+  transform-origin: bottom;
+  animation: gauge-fill var(--co-duration-gauge) var(--co-ease-out) both;
+}
+
+/* Native <dialog> overlays (ConfirmDialog, Drawer). */
+dialog::backdrop {
+  background: var(--co-scrim);
+  backdrop-filter: blur(2px);
+}
+dialog[open].dialog-pop {
+  animation: dialog-pop var(--co-duration-base) var(--co-ease-out);
+}
+dialog[open].drawer-slide {
+  animation: drawer-slide var(--co-duration-base) var(--co-ease-out);
+}
+@keyframes dialog-pop {
+  from {
+    opacity: 0;
+    transform: translateY(6px) scale(0.98);
+  }
+}
+@keyframes drawer-slide {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+.toast-in {
+  animation: toast-in var(--co-duration-base) var(--co-ease-out);
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0ms !important;
+  }
 }

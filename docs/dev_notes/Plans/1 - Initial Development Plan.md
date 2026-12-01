@@ -60,7 +60,19 @@ Each phase ends with something the lead can run and review.
 - Test tooling: **Vitest** (unit) + **Playwright** (e2e).
 - A test-fixture generator that builds a fake "messy computer" folder tree in a temp directory, so cleanup code is never developed against real files.
 
-### Phase 1: App Shell and Design System
+### Phase 1: App Shell and Design System ✅ Done (2026-11-30). Awaiting Checkpoint A review.
+> **Built as planned, with these changes:**
+> - The look has a concrete concept, **"Cleanroom"**:
+>   - slate background with a UV-periwinkle accent
+>   - a thin-film "silicon wafer" gradient reserved for the drive gauge and scan progress
+>   - a wafer logo mark
+>   - Archivo Variable (bundled locally), with expanded-width titles
+> - The sidebar's "disk mini meter" became a vertical **drive gauge**. It shows its empty state until the drives API exists.
+> - Added a hidden **`/preview`** page that shows every component with sample data in both themes, for review.
+> - `DataTable` uses TanStack Table **v9** (the current major version), whose API differs from v8.
+>
+> See `Features/1 - App Shell and Design System.md`.
+
 - Light-weight, clean, futuristic look. **Dark theme by default**, with a Light option. Deep neutral background, glassy panels, one accent gradient, thin lines, generous spacing, subtle motion. All tokens (colors, radii, fonts, durations) live in `config/ui_config.ts`.
 - Left **sidebar** with Clean Up / Speed Up / Settings, an active indicator, collapse-to-icons, and a disk-space mini meter at the bottom.
 - Responsive layout: on narrow windows the sidebar becomes an icon rail, and on very narrow ones a top bar.
@@ -68,7 +80,7 @@ Each phase ends with something the lead can run and review.
 - All UI strings come from `config/ui_text.ts`.
 
 ### Phase 2: Local Server Foundation (the Safety Core)
-- `src/server/security/`: Host/Origin checks + session-token middleware (Next.js `middleware.ts`).
+- `src/server/security/`: Host/Origin checks + session-token check, wired in through Next.js **`proxy.ts`** (Next 16 renamed `middleware.ts` to `proxy.ts`).
 - `src/server/safety/pathGuard.ts`: protected-path rules, normalization, symlink/junction resolution. **100% unit-test coverage required.**
 - `src/server/actions/recycle.ts`: move-to-Recycle-Bin via the `trash` package, with per-item results (moved / skipped-in-use / blocked-by-guard).
 - `src/server/log/activityLog.ts`: append-only JSONL in the app-data folder (`%APPDATA%\ComputerOptimizer\`).

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
-import type { CSSProperties, ReactNode } from 'react';
+import type { ReactNode } from 'react';
+import '@fontsource-variable/archivo/wdth.css';
 import {
   SITE_COLOR_SCHEME,
   SITE_DESCRIPTION,
@@ -12,7 +13,9 @@ import {
   SITE_VIEWPORT_WIDTH,
 } from '@config/site_metadata';
 import { DEFAULT_THEME, THEME_ATTRIBUTE } from '@config/ui_config';
-import { themeVars } from '@/lib/themeVars';
+import { AppShell } from '@/components/shell/AppShell';
+import { themeInitScript } from '@/lib/themeScript';
+import { themeCss } from '@/lib/themeVars';
 import './globals.css';
 
 export const metadata: Metadata = {
@@ -29,15 +32,16 @@ export const viewport: Viewport = {
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
-  // Phase 5 will read the user's saved theme; until then the config default applies.
-  const theme = DEFAULT_THEME;
   return (
-    <html
-      lang={SITE_LANG}
-      {...{ [THEME_ATTRIBUTE]: theme }}
-      style={themeVars(theme) as CSSProperties}
-    >
-      <body>{children}</body>
+    // suppressHydrationWarning: the init script may switch the theme attribute before React loads.
+    <html lang={SITE_LANG} {...{ [THEME_ATTRIBUTE]: DEFAULT_THEME }} suppressHydrationWarning>
+      <head>
+        <style>{themeCss()}</style>
+        <script dangerouslySetInnerHTML={{ __html: themeInitScript() }} />
+      </head>
+      <body>
+        <AppShell>{children}</AppShell>
+      </body>
     </html>
   );
 }
