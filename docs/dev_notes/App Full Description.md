@@ -1,6 +1,6 @@
 # App Full Description
 
-*Last updated: 2026-11-30 · Status: Planned. This describes V1 as designed in `Plans/1 - Initial Development Plan.md`. Update it as features ship.*
+*Last updated: 2026-12-01 · Status: **V1 built.** This describes what the app does today. Each section's details are in `Features/1–5`; ideas for later are in `App Future Features To-do List.md`.*
 
 ## What ComputerOptimizer Is
 
@@ -26,7 +26,7 @@ The app has a left sidebar with three sections.
 ### 1. Clean Up
 An informative, filterable view of what takes up space, plus safe ways to reclaim it.
 
-- **Scan:** the user picks drives or folders and presses Scan. The scan only reads (it never changes anything). It shows live progress and can be cancelled.
+- **Scan:** the user picks their user folder (the default) or a whole drive and presses Scan. Other default folders can be set in Settings › Scanning. The scan only reads (it never changes anything). It shows live progress and can be cancelled. A very large user folder (millions of files) can take several minutes.
 - **Overview:** shows how full each drive is, a headline of how much can be *safely* freed, and cards for common space-wasters:
   - **Temporary files:** leftovers that apps no longer need. *Safe.*
   - **Browser caches:** website files that browsers re-download as needed. Logins, history, and bookmarks are never touched. *Safe.*
@@ -36,10 +36,19 @@ An informative, filterable view of what takes up space, plus safe ways to reclai
   - **Large files:** anything over a size threshold. *Review.*
   - **Installers & archives:** `.exe`/`.msi`/`.zip`/`.iso` files that are often no longer needed after installing. *Review.*
 - **Explore:** a visual map (treemap) of folders sized by space used. Users click to drill in and find what's big.
-- **Large Files:** a sortable table of the biggest files, filterable by size, type (video, archive, installer, disk image, …), age, location, and safety label.
+- **Large Files:** a sortable table of the biggest files, filterable by size, type (video, archive, installer, disk image, …), how long since last used, safety label, and folder (from Explore's "Show the largest files here").
 - **Review & Clean:** before anything happens, the user sees the exact list and the total space freed, then confirms. Files go to the Recycle Bin, so they can be restored. Afterwards a summary shows what was freed, what was skipped (e.g., the file was in use), and what was blocked by safety rules.
 
-**Safety guarantees:** System folders (Windows, Program Files, and similar) can never be removed through the app, even by mistake. Users can add their own protected folders.
+**Safety guarantees:** Some things can never be removed through the app, even by mistake:
+- system folders (Windows, Program Files, and similar)
+- browser passwords and cookies
+- keys and password files
+- other users' files
+- the app's own files
+- anything reached through a shortcut link
+- apps' own data in AppData (only known caches there are offered)
+
+Users can add their own protected folders. Every change is recorded in Settings › Activity.
 
 ### 2. Speed Up
 Tools to make the computer feel faster, limited to safe, reversible changes.
@@ -50,8 +59,9 @@ Tools to make the computer feel faster, limited to safe, reversible changes.
   - "Your system drive is 93% full — free up space"
   - "8 apps launch at startup — review them"
   - "Switch from Power saver to Balanced"
-- **Startup Apps:** see which apps launch when the computer starts and how much they slow startup, and turn them off or on. This uses the same mechanism as Windows Task Manager, so it is fully reversible, and the app itself is not uninstalled or modified.
-- **Processes:** see which running apps use the most CPU and memory, and end a misbehaving one. Critical system processes and security software are never offered for ending.
+- **Power plan:** see the active plan and switch with one click (with Undo).
+- **Startup Apps:** see which apps launch when the computer starts, and who publishes them, and turn them off or on (with Undo). This uses the same mechanism as Windows Task Manager, so it is fully reversible, and the app itself is not uninstalled or modified. Apps installed for all users need administrator rights and are shown for information only.
+- **Processes:** see which running apps use the most CPU and memory, and end a misbehaving one (after a confirmation; this one can't be undone). Windows' own processes, security software, and ComputerOptimizer itself are never offered for ending.
 
 ### 3. Settings
 - **General:** theme (dark by default; light, or match Windows), size units, whether the browser opens automatically.
@@ -61,12 +71,12 @@ Tools to make the computer feel faster, limited to safe, reversible changes.
 - **About:** version, where the app keeps its settings, and resetting to defaults.
 
 ## How Someone Uses It (Typical Session)
-1. Run the app. It opens in the browser on the Clean Up section.
-2. Press **Scan** on the main drive. A minute later the Overview shows "14.2 GB can be safely freed".
-3. Click **Browser caches** → review → **Move to Recycle Bin**. That frees 3.1 GB.
-4. Open **Large Files**, filter to Videos older than 1 year, pick a few old screen recordings, and clean them.
-5. Go to **Speed Up**. Quick Wins suggests disabling 4 heavy startup apps, so they toggle them off.
-6. Later, if they miss one, they go to **Settings › Activity** and click **Undo**.
+1. Run `npm start`. The app opens in the browser on the Clean Up section.
+2. Press **Scan**. A few minutes later the Overview shows "14.2 GB can be freed safely".
+3. On the **Browser caches** card: **Review** → **Move to Recycle Bin** → confirm. That frees 3.1 GB.
+4. Open **Large Files**, filter to Video not used for a year, tick a few old screen recordings, then **Review selected** and move them.
+5. Go to **Speed Up**. Quick Wins says "9 apps start with Windows", so they review the list and switch a few off.
+6. Later, if they miss one, they use **Undo** in the notification, or in **Settings › Activity**.
 
 ## Platform
 V1 targets **Windows 10/11**. The design allows macOS and Linux support later.

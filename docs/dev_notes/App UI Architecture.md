@@ -1,6 +1,6 @@
 # App UI Architecture
 
-*Last updated: 2026-11-30 · Status: **Shell, navigation, tabs, and shared overlays are built (Phase 1). The drive gauge shows live data (Phase 2). Clean Up (Phase 3), Speed Up (Phase 4) and Settings (Phase 5) are built.** Update this as screens are built.*
+*Last updated: 2026-12-01 · Status: **V1 complete:** shell, Clean Up, Speed Up and Settings are built, and every screen passes automated WCAG 2.1 AA checks in both themes (Phase 6). Keep this updated as screens change.*
 
 ## 1. Layout (built)
 
@@ -130,12 +130,13 @@ Details are in `Features/5 - Settings.md`. Every setting saves as soon as it cha
 
 ## 4. Cross-Cutting UI Elements
 
-The building blocks for these (`Drawer`, `ConfirmDialog`, `Toast`/`useToast`) exist as of Phase 1. The flows that use them arrive in Phases 3–5.
+All built on `Drawer`, `ConfirmDialog` and `Toast`/`useToast` (`src/components/ui`).
 
 | Element | Triggered from | Leads to |
 |---|---|---|
-| Review & Clean drawer | Clean Up cards, Large Files selection, Speed Up Quick Wins | Confirm dialog → results → Activity |
-| Confirm dialog | Any mutating action | Executes the action |
-| Toasts (with Undo) | Startup toggle, power switch, clean results | Undo, or Settings › Activity |
+| Review & Clean drawer | Clean Up cards and "Review safe items", Large Files selection, Speed Up Quick Win (`/clean-up?review=safe`) | Confirm dialog (typed word in Strict mode) → results → Activity |
+| Confirm dialog | Move to Recycle Bin, End task, Reset settings | Executes the action (focus always starts on Cancel) |
+| Toasts (with Undo) | Startup toggle, power plan switch; success/error notices everywhere | Undo |
 | Drive gauge | Sidebar | Clean Up › Overview |
-| Stale-scan banner | Settings › Scanning change | Re-scan in Clean Up |
+| Out-of-date scan notice | Settings › Scanning or Safety change | Scan again in Clean Up |
+| Error / not-found screens | A screen failing while drawing; an unknown address | Try again / Clean up |

@@ -1,6 +1,6 @@
 # 1 - Initial Development Plan
 
-*Created: 2026-11-30 · Status: Approved. Open questions answered (see §6).*
+*Created: 2026-11-30 · Status: **Complete: all phases built (2026-12-01).** Each phase below has a "Built as planned, with these changes" note; the original plan text is kept under it for reference.*
 
 This plan takes ComputerOptimizer from an empty repo to a working V1 with three sections: **Clean Up**, **Speed Up**, and **Settings**. It is based on `App Initial Description.md` and the rules in `CLAUDE.md`.
 
@@ -149,7 +149,7 @@ All changes here are reversible or read-only.
   - Temp/cache bloat > threshold → one-click "Clean safe items" (goes through the same Review drawer)
 - Endpoints: `GET /api/system/snapshot`, `GET /api/startup`, `POST /api/startup/:id/toggle`, `GET /api/processes`, `POST /api/processes/:pid/end`, `GET /api/power`, `POST /api/power`, `GET /api/speedup/recommendations`.
 
-### Phase 5: Settings ✅ Done (2026-12-01). Phases 6 and 7 come next.
+### Phase 5: Settings ✅ Done (2026-12-01).
 > **Built as planned, with these changes:**
 > - **The theme lives in the saved settings and is rendered by the server** (no localStorage). "System" is labelled "Match Windows" and follows it live. The design preview's switch now previews only.
 > - **"Include hidden files" was dropped:** Node can't see the hidden attribute, and AppData (where the caches are) is itself hidden.
@@ -189,7 +189,11 @@ All changes here are reversible or read-only.
 - Performance: scanning a ~1M-file tree should stay responsive (worker thread, virtualized tables, throttled SSE).
 - Manual QA pass on the real machine with **scan only**, before any real clean.
 
-### Phase 7: Documentation
+### Phase 7: Documentation ✅ Done (2026-12-01). Checkpoint E: V1 complete, awaiting your sign-off.
+> - All five feature docs exist (`Features/1–5`). The full description, software architecture and UI architecture were audited against the code, and stale "planned" content was rewritten (folder layout, adapter interface, diagram, API table, statuses).
+> - Added a root **`README.md`**: what the app does, how to run it, what it never touches, where data lives, and developer commands.
+
+
 - Create a `docs/dev_notes/Features/` doc as each feature is built, numbered in build order:
   - Written: `1 - App Shell and Design System.md`, `2 - Safety Core and Local Server.md`, `3 - Clean Up.md`, `4 - Speed Up.md`, and `5 - Settings.md`.
 - Keep the Software / UI architecture docs and the Full Description in sync.
@@ -241,8 +245,8 @@ The treemap will be a small custom SVG/canvas component (squarified layout) to k
 
 ## 7. Suggested Build Order and Checkpoints
 
-1. Phase 0 + 1 → **Checkpoint A:** the shell runs, navigation works, the look is approved.
-2. Phase 2 → **Checkpoint B:** the safety core and security are tested (no UI yet).
-3. Phase 3 → **Checkpoint C:** a full Clean Up run on the fixture tree, then a read-only scan of the real machine.
-4. Phase 4 → **Checkpoint D:** Speed Up works on the real machine (toggle + undo verified).
-5. Phase 5 + 6 + 7 → **Checkpoint E:** V1 complete.
+1. Phase 0 + 1 → **Checkpoint A:** the shell runs, navigation works, the look is approved. ✅
+2. Phase 2 → **Checkpoint B:** the safety core and security are tested (no UI yet). ✅
+3. Phase 3 → **Checkpoint C:** a full Clean Up run on the fixture tree, then a read-only scan of the real machine. ✅
+4. Phase 4 → **Checkpoint D:** Speed Up works on the real machine (toggle + undo verified). ✅
+5. Phase 5 + 6 + 7 → **Checkpoint E:** V1 complete. ✅ Built, tested and documented; awaiting your sign-off.

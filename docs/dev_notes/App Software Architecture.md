@@ -1,6 +1,6 @@
 # App Software Architecture
 
-*Last updated: 2026-11-30 · Status: **Phases 0 (scaffolding), 1 (app shell and design system), 2 (safety core and local server), 3 (Clean Up), 4 (Speed Up) and 5 (Settings) are built, and Phase 6 (hardening and testing) is done**. See §6 Testing and §8 Hardening. Later phases are still planned (see `Plans/1 - Initial Development Plan.md`). Update this as code lands.*
+*Last updated: 2026-12-01 · Status: **V1 complete.** Every phase of `Plans/1 - Initial Development Plan.md` is built, tested and documented (§0 lists each phase's files; §6 testing; §8 hardening). Keep this updated as the app changes.*
 
 > **Next.js 16 notes that affect later phases**
 > - `middleware.ts` has been renamed to **`proxy.ts`**. With a `src/` folder it lives at **`src/proxy.ts`**.
@@ -102,9 +102,9 @@ See `Features/1 - App Shell and Design System.md` for the full description.
 │  Browser tab (React UI)  ──HTTP/SSE──▶  Next.js server (Node.js)         │
 │  http://127.0.0.1:<port>               bound to 127.0.0.1 only           │
 │                                         │                                │
-│                                         ├─ security middleware           │
+│                                         ├─ security proxy (src/proxy.ts) │
 │                                         ├─ API route handlers (zod)      │
-│                                         ├─ scan engine (worker thread)   │
+│                                         ├─ scan engine (async, parallel) │
 │                                         ├─ safety core (pathGuard)       │
 │                                         ├─ actions (recycle, toggles)    │
 │                                         ├─ platform adapter (Windows)    │
@@ -119,36 +119,47 @@ See `Features/1 - App Shell and Design System.md` for the full description.
 - **Local-only.** There is no cloud backend, no accounts, and no telemetry.
 - **Launch:** `npm start` builds if needed, starts the server on `APP_HOST:APP_PORT` (from `config/app_config.ts`), and opens the browser.
 
-## 2. Folder Layout (planned)
+## 2. Folder Layout (as built)
 
 ```
 config/                     # ALL literal values (Config Paradigm)
-  app_config.ts  site_metadata.ts  ui_config.ts  ui_text.ts
-  cleanup_config.ts  speedup_config.ts  settings_defaults.ts  external_links.ts
+  app_config.ts             # host/port, launcher, security, API routes, platform, data files
+  site_metadata.ts  ui_config.ts  ui_text.ts  safety.ts  external_links.ts
+  cleanup_config.ts         # PATH_GUARD rules, SCAN limits, categories, file types
+  speedup_config.ts         # polling, critical processes, StartupApproved, power plans, quick wins
+  settings_defaults.ts      # defaults, options, limits
+  ui_preview_samples.ts     # sample data for /preview only
+scripts/launch.ts           # npm start / npm run dev
 src/
+  proxy.ts                  # security checks on every request (Next 16's "middleware")
   app/
-    layout.tsx              # shell: sidebar + main area, injects session token
-    page.tsx                # redirects to /clean-up
-    clean-up/page.tsx       # tabs: overview | explore | large-files
-    speed-up/page.tsx       # tabs: overview | startup | processes
-    settings/page.tsx       # tabs: general | scanning | safety | activity | about
+    layout.tsx              # reads settings, renders theme, session token, AppShell
+    page.tsx  error.tsx  not-found.tsx  globals.css
+    clean-up/  speed-up/  settings/  preview/   page.tsx each
     api/                    # Route Handlers (see §4)
   components/
-    shell/                  # Sidebar, TopBar, DiskMiniMeter
-    ui/                     # Panel, StatCard, DataTable, SafetyBadge, SizeBar,
-                            # ConfirmDialog, ReviewDrawer, Toast, ProgressRing, Treemap
-    cleanup/  speedup/  settings/
-  hooks/                    # useApi, useScanStream (SSE), useSettings, usePolling
-  lib/                      # client helpers: formatBytes, formatAge, apiClient
+    shell/                  # AppShell, Sidebar, DriveGauge, SectionHeader/View, SettingsProvider,
+                            # SessionTokenMeta, useSystemDrive, useSidebarCollapsed, WaferMark
+    ui/                     # Button, Panel, StatCard, DataTable, SafetyBadge, SizeBar, Switch,
+                            # ProgressRing, EmptyState, ConfirmDialog, Drawer, Toast, icons
+    cleanup/                # CleanUpContext, ScanGate, ScanControls, ScanProgress,
+                            # CleanUpOverview, ExploreView, LargeFilesView, ReviewDrawer
+    speedup/                # SpeedUpOverview, StartupView, ProcessesView, useUndoableChange
+    settings/               # controls, SettingsForms, ActivityView, AboutView
+    preview/                # design preview page parts
+  hooks/                    # useDrives, usePolling
+  lib/                      # apiClient, format, treemap, themeScript, themeVars, sections, cn,
+                            # settingsSchema + JSON types (scanTypes, speedupTypes, settingsTypes)
   server/
-    security/               # host/origin/token checks
-    safety/pathGuard.ts     # THE gate for every mutating path
-    scan/                   # walker (worker), sizeTree, largestFiles, categories/
-    actions/                # recycle.ts, startupToggle.ts, power.ts, processEnd.ts
-    platform/               # PlatformAdapter interface, windows.ts, scripts/*.ps1
-    settings/store.ts
+    services.ts  http.ts  appData.ts
+    security/               # requestGuard, policy, sessionToken
+    safety/                 # pathGuard (THE gate), systemLocations
+    scan/                   # walker, tree, categories, scanManager, views, routeHelpers
+    actions/recycle.ts      # the only way anything is moved (to the Recycle Bin)
+    speedup/                # snapshot, processes, changes (+undo), quickWins, api
+    platform/               # types, runPowerShell, windows, scripts/*.ps1 (7 fixed scripts)
+    settings/               # store, folders
     log/activityLog.ts
-  proxy.ts                  # security checks on every request (Next 16 renamed middleware → proxy)
 tests/
   unit/  integration/  e2e/  fixtures/makeMessyTree.ts
 ```
@@ -207,14 +218,17 @@ tests/
 
 ### 3.5 Platform Adapter (`src/server/platform`)
 ```ts
-interface PlatformAdapter {                       // built (read-only) in Phase 2
+interface PlatformAdapter {                       // reads built in Phase 2
   listDrives(): Promise<Drive[]>;
   knownFolders(): Promise<KnownFolders>;          // profile, Desktop, Documents, Downloads, Temp, AppData…
   recycleBinInfo(): Promise<{ bytes: number; items: number }>;
   listStartupItems(): Promise<StartupItem[]>;     // { id, name, command, source, location, scope, enabled }
   listPowerPlans(): Promise<PowerPlan[]>;         // { guid, name, active }
-  // Phase 4 adds: setStartupItemEnabled(id, enabled) → UndoToken; setPowerPlan(guid) → UndoToken
+  listProcesses(): Promise<ProcessList>;          // Phase 4: { session, processes[] }
+  setStartupApproved(key, name, base64 | null): Promise<void>;  // Phase 4: HKCU flag only
+  setPowerPlan(guid: string): Promise<void>;      // Phase 4: powercfg /setactive
 }
+// Undo data for these lives in the activity log, not in the adapter (src/server/speedup/changes.ts).
 ```
 - `windows.ts` runs **fixed** `.ps1` scripts in `platform/scripts/`:
   - The command is `%SystemRoot%\…\powershell.exe -NoProfile -NonInteractive -ExecutionPolicy Bypass -File`. The bypass applies to that one process only.
@@ -229,7 +243,7 @@ interface PlatformAdapter {                       // built (read-only) in Phase 
 - `activity.jsonl`: an append-only action log `{ id, ts, action, target, outcome, bytes?, detail?, items?, undo? }`. It's read newest first, with cursor paging.
 - There is no database in V1.
 
-## 4. API Surface (planned)
+## 4. API Surface (all built)
 
 All inputs are validated with zod. All non-GET calls require the session token. ✅ = built.
 
