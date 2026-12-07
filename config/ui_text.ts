@@ -248,6 +248,7 @@ export const SERVER_TEXT = {
   },
   scanNotFound: 'That scan is no longer available. Start a new scan.',
   scanNotReady: 'The scan has not finished yet.',
+  scanNotRunning: 'That scan has already finished, so it cannot be paused or resumed.',
   badRoot: (root: string) => `"${root}" is not a folder on this computer that can be scanned.`,
   platformFailed: 'Windows did not return the requested information.',
 } as const;
@@ -281,6 +282,10 @@ export const CLEANUP_TEXT = {
     start: 'Scan',
     rescan: 'Scan again',
     cancel: 'Cancel scan',
+    pause: 'Pause',
+    resume: 'Resume',
+    paused: 'Paused',
+    pausedNote: 'The scan is paused. Resume it to carry on from where it stopped.',
     rootLabel: 'What to scan',
     defaultRoot: 'Your user folder',
     driveRoot: (mount: string, label: string) => (label ? `${label} (${mount})` : `Drive ${mount}`),
@@ -655,11 +660,23 @@ export const SPEEDUP_TEXT = {
       action: '',
     },
     measuring: 'Measuring…',
+    // Grouped line: one program running as several processes.
+    count: (n: number) => `${n} processes`,
+    expand: (name: string) => `Show each ${name} process`,
+    collapse: (name: string) => `Hide each ${name} process`,
     end: 'End task',
+    // Hidden from sight, read after "End task" by screen readers.
+    endTarget: (name: string, count: number) =>
+      count > 1 ? `${name} (all ${count} processes)` : name,
     confirmTitle: (name: string) => `End ${name}?`,
+    confirmGroupTitle: (name: string, count: number) => `End all ${count} ${name} processes?`,
     confirmBody:
       'The app closes immediately. Anything unsaved in it is lost. This cannot be undone. If this is the browser showing ComputerOptimizer, this page closes too.',
     ended: (name: string) => `${name} was ended.`,
+    endedSome: (name: string, ended: number, total: number) =>
+      ended === total
+        ? `${name} was ended (${total} processes).`
+        : `${name}: ${ended} of ${total} processes were ended. The rest had already closed or could not be ended.`,
     note: 'Only apps you started can be ended. Windows parts and security software are never offered.',
   },
 } as const;

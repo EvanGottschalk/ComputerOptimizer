@@ -4,17 +4,21 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   columnFilteringFeature,
   createColumnHelper,
+  createExpandedRowModel,
   createFilteredRowModel,
   createSortedRowModel,
   filterFn_includesString,
   globalFilteringFeature,
+  rowExpandingFeature,
   rowSelectionFeature,
   rowSortingFeature,
   sortFn_alphanumeric,
   sortFn_basic,
+  sortFn_text,
   tableFeatures,
   useTable,
   type ColumnDef,
+  type ExpandedState,
   type RowData,
   type RowSelectionState,
   type SortingState,
@@ -29,12 +33,15 @@ import { Icon } from './icons';
 export const dataTableFeatures = tableFeatures({
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
-  sortFns: { alphanumeric: sortFn_alphanumeric, basic: sortFn_basic },
+  // `text` is what TanStack picks for string columns without digits (e.g. most app names).
+  sortFns: { alphanumeric: sortFn_alphanumeric, basic: sortFn_basic, text: sortFn_text },
   columnFilteringFeature,
   globalFilteringFeature,
   filteredRowModel: createFilteredRowModel(),
   filterFns: { includesString: filterFn_includesString },
   rowSelectionFeature,
+  rowExpandingFeature,
+  expandedRowModel: createExpandedRowModel(),
 });
 
 type Features = typeof dataTableFeatures;
@@ -63,6 +70,12 @@ export interface DataTableProps<T extends RowData> {
   height?: number;
   initialSorting?: SortingState;
   onSelectionChange?: (selectedIds: string[]) => void;
+  /**
+   * Nested rows (e.g. a program's processes under its grouped line). Rows with sub-rows start
+   * collapsed; columns expand them with `row.getToggleExpandedHandler()`. Sorting applies
+   * within each level, and search keeps a parent when any of its rows match.
+   */
+  getSubRows?: (row: T) => T[] | undefined;
 }
 
 /**
@@ -82,10 +95,12 @@ export function DataTable<T extends RowData>({
   height = DATA_TABLE.defaultHeight,
   initialSorting = [],
   onSelectionChange,
+  getSubRows,
 }: DataTableProps<T>) {
   const [sorting, setSorting] = useState<SortingState>(initialSorting);
   const [globalFilter, setGlobalFilter] = useState('');
   const [rowSelection, setRowSelection] = useState<RowSelectionState>({});
+  const [expanded, setExpanded] = useState<ExpandedState>({});
 
   const allColumns = useMemo<DataTableColumn<T>[]>(() => {
     if (!selectable) return columns;
@@ -118,10 +133,15 @@ export function DataTable<T extends RowData>({
     columns: allColumns,
     data,
     getRowId,
-    state: { sorting, globalFilter, rowSelection },
+    getSubRows,
+    state: { sorting, globalFilter, rowSelection, expanded },
     onSortingChange: setSorting,
     onGlobalFilterChange: setGlobalFilter,
     onRowSelectionChange: setRowSelection,
+    onExpandedChange: setExpanded,
+    // Live lists (e.g. Processes) get new data every few seconds: keep what's open, open.
+    autoResetExpanded: false,
+    filterFromLeafRows: Boolean(getSubRows),
     globalFilterFn: 'includesString',
     enableRowSelection:
       selectable && canSelectRow ? (row) => canSelectRow(row.original) : selectable,
@@ -167,7 +187,7 @@ export function DataTable<T extends RowData>({
           <p className="text-xs text-muted" aria-live="polite">
             {selectable && selectedCount > 0
               ? COMPONENT_TEXT.table.selected(selectedCount)
-              : COMPONENT_TEXT.table.rowCount(rows.length, data.length)}
+              : COMPONENT_TEXT.table.rowCount(table.getFilteredRowModel().rows.length, data.length)}
           </p>
         </div>
       )}
@@ -243,6 +263,7 @@ export function DataTable<T extends RowData>({
                   aria-selected={selectable ? row.getIsSelected() : undefined}
                   className={cn(
                     'absolute inset-x-0 grid items-center border-b border-line text-sm text-ink',
+                    row.depth > 0 && 'bg-raised/50',
                     'hover:bg-panel-hover',
                     row.getIsSelected() && 'bg-accent-soft hover:bg-accent-soft',
                   )}

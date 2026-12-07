@@ -179,3 +179,43 @@ test('screens full of scan results stay accessible, in both themes', async ({ pa
   await expect(page.getByRole('dialog', { name: 'Review selected files' })).toBeVisible();
   await check('review-drawer');
 });
+
+test('a running scan can be paused and resumed from next to Cancel', async ({ page }) => {
+  // Simulated server answers: the pause request is checked, the real scanner is unit-tested.
+  const scan = (paused: boolean) => ({
+    id: 'paused-scan',
+    roots: ['C:\\Users\\Demo'],
+    status: 'running',
+    paused,
+    startedAt: Date.now(),
+    finishedAt: null,
+    progress: { files: 120, folders: 8, bytes: 5e6, errors: 0, currentPath: 'C:\\Users\\Demo' },
+    error: null,
+    totalBytes: 5e6,
+    stale: false,
+  });
+  let paused = false;
+  const sent: unknown[] = [];
+  const reply = (body: unknown) =>
+    ({ status: 200, contentType: 'application/json', body: JSON.stringify(body) }) as const;
+  await page.route(`**${API_ROUTES.scan}`, (route) => route.fulfill(reply({ scan: scan(paused) })));
+  await page.route(`**${API_ROUTES.scanEvents('paused-scan')}`, (route) => route.abort());
+  await page.route(`**${API_ROUTES.scanById('paused-scan')}`, (route) => {
+    if (route.request().method() === 'PATCH') {
+      const body = route.request().postDataJSON() as { paused: boolean };
+      sent.push(body);
+      paused = body.paused;
+    }
+    return route.fulfill(reply({ scan: scan(paused) }));
+  });
+
+  await page.goto('/clean-up');
+  const cancel = page.getByRole('button', { name: 'Cancel scan' });
+  await expect(cancel).toBeVisible();
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Resume', exact: true })).toBeVisible();
+  await expect(page.getByText('The scan is paused.', { exact: false })).toBeVisible();
+  await page.getByRole('button', { name: 'Resume', exact: true }).click();
+  await expect(page.getByRole('button', { name: 'Pause', exact: true })).toBeVisible();
+  expect(sent).toEqual([{ paused: true }, { paused: false }]);
+});

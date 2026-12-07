@@ -40,6 +40,8 @@ interface CleanUpState {
   version: number;
   startScan: (roots?: string[]) => Promise<void>;
   cancelScan: () => Promise<void>;
+  /** Pauses (true) or resumes (false) the running scan. */
+  pauseScan: (paused: boolean) => Promise<void>;
   openReview: (request: ReviewRequest) => void;
   afterClean: () => void;
 }
@@ -163,6 +165,25 @@ export function CleanUpProvider({
     await api.delete(API_ROUTES.scanById(scan.id)).catch(() => undefined);
   }, [scan]);
 
+  const pauseScan = useCallback(
+    async (paused: boolean) => {
+      if (!scan) return;
+      try {
+        // The live stream also reports the change; this answer just makes it show at once.
+        const res = await api.patch<{ scan: ScanSummaryView }>(API_ROUTES.scanById(scan.id), {
+          paused,
+        });
+        setScan(res.scan);
+      } catch (error) {
+        toast({
+          tone: 'error',
+          message: error instanceof ApiError ? error.message : String(error),
+        });
+      }
+    },
+    [scan, toast],
+  );
+
   const afterClean = useCallback(() => {
     setVersion((v) => v + 1);
     if (scan) {
@@ -186,6 +207,7 @@ export function CleanUpProvider({
       version,
       startScan,
       cancelScan,
+      pauseScan,
       openReview,
       afterClean,
     }),
@@ -198,6 +220,7 @@ export function CleanUpProvider({
       version,
       startScan,
       cancelScan,
+      pauseScan,
       openReview,
       afterClean,
     ],

@@ -32,16 +32,38 @@ export function useScanFraction(scan: ScanSummaryView | null, drives: DriveInfo[
 
 /** Header actions: what to scan, and Scan / Cancel. */
 export function ScanControls() {
-  const { scan, starting, startScan, cancelScan, loaded } = useCleanUp();
+  const { scan, starting, startScan, cancelScan, pauseScan, loaded } = useCleanUp();
   const drives = useDrives();
   const [root, setRoot] = useState(DEFAULT_ROOT);
+  // True while a pause / resume request is on its way (stops double clicks).
+  const [toggling, setToggling] = useState(false);
   const fraction = useScanFraction(scan, drives);
 
   if (scan?.status === 'running') {
+    const togglePause = async () => {
+      setToggling(true);
+      await pauseScan(!scan.paused);
+      setToggling(false);
+    };
     return (
       <>
-        <ProgressRing value={fraction} size={CLEANUP_UI.headerRingSize} showLabel={false} />
-        <span className="text-sm text-muted">{text.running}</span>
+        <ProgressRing
+          value={fraction}
+          size={CLEANUP_UI.headerRingSize}
+          showLabel={false}
+          paused={scan.paused}
+        />
+        <span className="text-sm text-muted" aria-live="polite">
+          {scan.paused ? text.paused : text.running}
+        </span>
+        <Button
+          variant="secondary"
+          icon={scan.paused ? 'resume' : 'pause'}
+          disabled={toggling}
+          onClick={togglePause}
+        >
+          {scan.paused ? text.resume : text.pause}
+        </Button>
         <Button variant="secondary" icon="close" onClick={cancelScan}>
           {text.cancel}
         </Button>

@@ -6,7 +6,7 @@
  * - Links (symlinks and junctions) are never followed: they could loop, or lead into
  *   system folders.
  * - Folders it may not read are noted and skipped, never fatal.
- * - It stops promptly when cancelled.
+ * - It stops promptly when cancelled, and holds still while paused.
  */
 import { lstat, opendir } from 'node:fs/promises';
 import path from 'node:path';
@@ -46,6 +46,11 @@ export interface WalkOptions {
   onFile?: (file: FileEntry, lowerPath: string) => void;
   onProgress?: (progress: WalkProgress) => void;
   signal?: AbortSignal;
+  /**
+   * While the scan is paused, returns a promise that settles on resume (or cancel); otherwise
+   * null. Checked before each folder and between entries, so a pause takes hold promptly.
+   */
+  whilePaused?: () => Promise<void> | null;
 }
 
 export interface WalkResult {
@@ -94,6 +99,9 @@ export async function walk(options: WalkOptions): Promise<WalkResult> {
   }
 
   const visit = async (node: DirNode, dirPath: string) => {
+    const paused = options.whilePaused?.();
+    if (paused) await paused;
+    if (options.signal?.aborted) return;
     progress.currentPath = dirPath;
     let dir;
     try {
@@ -143,6 +151,9 @@ export async function walk(options: WalkOptions): Promise<WalkResult> {
     };
     try {
       for await (const entry of dir) {
+        // Inline (not holdIfPaused) so the common, unpaused case adds no promise per entry.
+        const paused = options.whilePaused?.();
+        if (paused) await paused;
         if (options.signal?.aborted) break;
         if (entry.isSymbolicLink()) {
           progress.links++;

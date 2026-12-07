@@ -34,7 +34,7 @@ export function Button({
     <button
       type={type}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-control font-medium whitespace-nowrap',
+        'inline-flex shrink-0 cursor-pointer items-center justify-center rounded-control font-medium whitespace-nowrap',
         'transition-colors duration-[var(--co-duration-fast)]',
         'disabled:cursor-not-allowed disabled:opacity-45',
         VARIANTS[variant],

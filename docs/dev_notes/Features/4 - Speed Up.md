@@ -25,9 +25,12 @@ Find what slows the computer down, and fix it. Every change can be undone, excep
   - The switch turns an app on or off exactly the way Task Manager does: the app stays installed and can still be opened. A notification offers **Undo**.
   - Apps installed for all users show a lock and can't be switched: that needs administrator rights, which V1 doesn't use.
 - **Processes**
-  - The 60 busiest running apps: processor % and memory, refreshed every 4 seconds.
+  - The 60 busiest running programs: processor % and memory, refreshed every 4 seconds.
+  - **A program running as several processes takes one line** (e.g. a browser's many helpers), with processor and memory summed and "N processes" in the Process ID column. The arrow beside the name expands it to show each process with its own figures; it stays open as the list refreshes. Search finds a program by any of its process IDs.
   - **End task** appears only for apps you started. Windows' own parts, security software, the desktop, and ComputerOptimizer itself never get it.
+    - On a grouped line it ends **all** that program's processes ("End all 12 brave processes?"). It's offered only when every one of them may be ended. Each process inside also has its own End task.
   - Ending asks first (focus on Cancel). The dialog says it can't be undone, and warns that ending the browser closes this page.
+  - Buttons show the pointing-hand cursor (all `Button`s do, app-wide).
 
 ## How It Works (technical)
 
@@ -46,7 +49,9 @@ Find what slows the computer down, and fix it. Every change can be undone, excep
   - it's in this user's session (not session 0)
   - it's not on `PROCESSES.criticalNames` (Windows, Defender and other security software, the shell)
   - it's not one of the app's own processes: the server and its parent, plus the launcher pids passed as `CO_PROTECTED_PIDS`
+- **Grouping** (`src/lib/processGroups.ts`, shared by server and page): `groupProcesses()` groups by lowercase name, sums CPU (null until any is measured) and memory, and sets the group's `canEnd` only if every process has it. The server limits the list to `PROCESSES.maxGroups` **programs** (never cutting a program's processes in half), and the page shows each group as a `DataTable` row with sub-rows.
 - **`endProcess(pid, name)`** re-reads the list first. If the pid now belongs to a different program (pids are reused), or isn't allowed, nothing happens. Otherwise it calls `process.kill(pid)` and logs it.
+- **`endProcessGroup(pids, name)`** does the same checks for each pid against one fresh listing, and returns counts per outcome. Ending a program's main process often closes its helpers first, so a pid that's already gone (`ESRCH`) counts as "gone", not "failed". It logs one activity entry for the program.
 
 ### Startup apps (`changes.ts`, `scripts/startup-items.ps1`, `scripts/set-startup-approved.ps1`)
 - Listing returns each item's StartupApproved key (`Run` / `Run32` / `StartupFolder`), its current flag bytes, and its publisher (the program's or shortcut target's `CompanyName`).
@@ -69,6 +74,7 @@ Find what slows the computer down, and fix it. Every change can be undone, excep
 | GET | `/api/system/snapshot` | Readings |
 | GET | `/api/processes` | Busiest processes, with `canEnd` |
 | POST | `/api/processes/:pid/end` | `{ name }` → ended / 403 not allowed / 404 gone / 409 failed |
+| POST | `/api/processes/end-group` | `{ name, pids }` → `{ counts }` when at least one ended; otherwise 409 / 403 / 404 like above |
 | GET | `/api/startup` | Startup apps |
 | POST | `/api/startup/:id/toggle` | `{ enabled }` → `{ activityId }` (403 for machine-wide apps) |
 | GET / POST | `/api/power` | Plans / switch `{ guid }` → `{ activityId }` |

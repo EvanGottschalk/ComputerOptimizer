@@ -15,8 +15,11 @@ export const CPU_SAMPLE_MAX_AGE_MS = 10_000;
 
 // Processes list.
 export const PROCESSES = {
-  // Rows shown (sorted by CPU, then memory).
-  maxRows: 60,
+  // Programs shown (sorted by CPU, then memory). Processes of the same program share one
+  // expandable line, and a program's processes are always all included.
+  maxGroups: 60,
+  // Most processes ended in one "End task" on a grouped line.
+  maxGroupEnd: 500,
   // Never offered "End task": Windows itself, security software, and the desktop shell.
   // Lowercase names without ".exe".
   criticalNames: [

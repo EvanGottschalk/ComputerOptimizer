@@ -97,6 +97,8 @@ export const API_ROUTES = {
   snapshot: '/api/system/snapshot',
   processes: '/api/processes',
   processEnd: (pid: number) => `/api/processes/${pid}/end`,
+  // Ends every process of one program (a grouped line on the Processes screen).
+  processEndGroup: '/api/processes/end-group',
   startup: '/api/startup',
   startupToggle: (id: string) => `/api/startup/${id}/toggle`,
   power: '/api/power',

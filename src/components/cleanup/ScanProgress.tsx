@@ -21,16 +21,16 @@ export function ScanProgress({ scan }: { scan: ScanSummaryView }) {
       aria-live="polite"
       className="flex flex-col gap-6 rounded-panel border border-line bg-panel p-6 sm:flex-row sm:items-center"
     >
-      <ProgressRing value={fraction} size={CLEANUP_UI.panelRingSize} />
+      <ProgressRing value={fraction} size={CLEANUP_UI.panelRingSize} paused={scan.paused} />
       <div className="min-w-0 flex-1">
         <p className="type-heading text-2xl text-ink tabular-nums">
           {text.progress(formatCount(files), formatBytes(bytes))}
         </p>
         <p className="mt-2 truncate font-mono text-xs text-faint" title={currentPath}>
-          <span className="font-sans text-muted">{text.current} </span>
+          <span className="font-sans text-muted">{scan.paused ? text.paused : text.current} </span>
           {currentPath}
         </p>
-        <p className="mt-4 text-sm text-muted">{text.readOnly}</p>
+        <p className="mt-4 text-sm text-muted">{scan.paused ? text.pausedNote : text.readOnly}</p>
       </div>
     </section>
   );

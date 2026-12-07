@@ -43,6 +43,8 @@ export interface Scan {
   id: string;
   roots: string[];
   status: ScanStatus;
+  /** A running scan the user paused: it holds still until resumed or cancelled. */
+  paused: boolean;
   startedAt: number;
   finishedAt: number | null;
   progress: WalkProgress;
@@ -73,10 +75,36 @@ export function createScanManager(deps: ScanManagerDeps) {
   const scans = new Map<string, Scan>();
   const listeners = new Map<string, Set<(e: ScanEvent) => void>>();
   const controllers = new Map<string, AbortController>();
+  // Paused scans: the promise their walk waits on, and how to release it.
+  const pauses = new Map<string, { held: Promise<void>; release: () => void }>();
 
   const emit = (id: string, event: ScanEvent) => {
     for (const fn of listeners.get(id) ?? []) fn(event);
   };
+
+  const release = (id: string) => {
+    pauses.get(id)?.release();
+    pauses.delete(id);
+  };
+
+  /** Pauses or resumes a running scan. False when there's no running scan with this id. */
+  function setPaused(id: string, paused: boolean): boolean {
+    const scan = scans.get(id);
+    const controller = controllers.get(id);
+    if (!scan || !controller || scan.status !== 'running') return false;
+    if (paused && !pauses.has(id)) {
+      let resolve = () => {};
+      const held = new Promise<void>((r) => (resolve = r));
+      pauses.set(id, { held, release: resolve });
+      // Cancelling a paused scan lets it finish (as cancelled) straight away.
+      controller.signal.addEventListener('abort', () => release(id), { once: true });
+    } else if (!paused) {
+      release(id);
+    }
+    scan.paused = paused;
+    emit(id, { type: 'progress', progress: { ...scan.progress } });
+    return true;
+  }
 
   async function run(scan: Scan, signal: AbortSignal) {
     let lastSent = 0;
@@ -97,6 +125,7 @@ export function createScanManager(deps: ScanManagerDeps) {
         keepAllFiles: detector.keepAllFiles,
         onFile: detector.onFile,
         signal,
+        whilePaused: () => pauses.get(scan.id)?.held ?? null,
         onProgress: (progress) => {
           scan.progress = progress;
           if (now() - lastSent >= SCAN.progressThrottleMs) {
@@ -128,6 +157,8 @@ export function createScanManager(deps: ScanManagerDeps) {
       scan.error = error instanceof Error ? error.message : String(error);
     } finally {
       scan.finishedAt = now();
+      scan.paused = false;
+      release(scan.id);
       controllers.delete(scan.id);
       emit(scan.id, { type: 'progress', progress: { ...scan.progress } });
       emit(scan.id, { type: 'finished', status: scan.status });
@@ -143,6 +174,7 @@ export function createScanManager(deps: ScanManagerDeps) {
         id: randomUUID(),
         roots,
         status: 'running',
+        paused: false,
         startedAt: now(),
         finishedAt: null,
         progress: emptyProgress(),
@@ -175,6 +207,9 @@ export function createScanManager(deps: ScanManagerDeps) {
       c?.abort();
       return Boolean(c);
     },
+
+    pause: (id: string) => setPaused(id, true),
+    resume: (id: string) => setPaused(id, false),
 
     subscribe(id: string, fn: (e: ScanEvent) => void): () => void {
       const set = listeners.get(id) ?? new Set();

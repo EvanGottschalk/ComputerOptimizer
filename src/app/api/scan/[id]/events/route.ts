@@ -1,6 +1,7 @@
 // Server-Sent Events: live progress of one scan.
 //   event: progress   data: ScanSummaryView   (throttled)
 //   event: finished   data: ScanSummaryView   (then the stream closes)
+import { SCAN } from '@config/cleanup_config';
 import { handle } from '@/server/http';
 import { scanFromParams, type RouteParams } from '@/server/scan/routeHelpers';
 import { summaryView } from '@/server/scan/views';
@@ -13,6 +14,7 @@ export function GET(request: Request, ctx: RouteParams) {
 
     const encoder = new TextEncoder();
     let unsubscribe = () => {};
+    let keepAlive: ReturnType<typeof setInterval> | undefined;
     const stream = new ReadableStream<Uint8Array>({
       start(controller) {
         let closed = false;
@@ -25,6 +27,7 @@ export function GET(request: Request, ctx: RouteParams) {
         const close = () => {
           if (closed) return;
           closed = true;
+          clearInterval(keepAlive);
           unsubscribe();
           controller.close();
         };
@@ -39,9 +42,14 @@ export function GET(request: Request, ctx: RouteParams) {
           send(e.type === 'finished' ? 'finished' : 'progress');
           if (e.type === 'finished') close();
         });
+        // An SSE comment line: ignored by the browser, but keeps an idle (paused) stream open.
+        keepAlive = setInterval(() => {
+          if (!closed) controller.enqueue(encoder.encode(': keep-alive\n\n'));
+        }, SCAN.keepAliveMs);
         request.signal.addEventListener('abort', close);
       },
       cancel() {
+        clearInterval(keepAlive);
         unsubscribe();
       },
     });

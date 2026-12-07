@@ -17,6 +17,8 @@ export interface ScanSummaryView {
   id: string;
   roots: string[];
   status: ScanStatus;
+  /** A running scan the user paused (status stays 'running'). */
+  paused: boolean;
   startedAt: number;
   finishedAt: number | null;
   progress: ScanProgressView;

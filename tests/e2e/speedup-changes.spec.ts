@@ -143,3 +143,55 @@ test('End task asks first, then sends the name it showed', async ({ page }) => {
   expect(ends).toEqual([{ method: 'POST', body: { name: 'DemoGame' } }]);
   await expect(page.getByRole('button', { name: /End task System/ })).toHaveCount(0);
 });
+
+test('processes of one program share one line that expands, and End task ends them all', async ({
+  page,
+}) => {
+  const proc = (pid: number, cpuPercent: number) => ({
+    pid,
+    name: 'DemoBrowser',
+    cpuPercent,
+    memoryBytes: 1e8,
+    canEnd: true,
+  });
+  await fake(page, '**/api/processes', (route) =>
+    json(route, { processes: [proc(501, 3), proc(502, 2), proc(503, 1.5)] }),
+  );
+  const ends = await fake(page, '**/api/processes/end-group', (route) =>
+    json(route, { counts: { ended: 3, 'not-allowed': 0, gone: 0, failed: 0 } }),
+  );
+
+  await page.goto('/speed-up?tab=processes');
+  const grid = page.getByRole('grid', { name: SPEEDUP_TEXT.processes.tableLabel });
+  const line = grid.getByRole('row').filter({ hasText: SPEEDUP_TEXT.processes.count(3) });
+  await expect(line).toHaveCount(1);
+  await expect(line).toContainText('6.5%'); // Readings are summed.
+  await expect(grid.getByRole('row').filter({ hasText: '502' })).toHaveCount(0); // Collapsed.
+
+  await line.getByRole('button', { name: SPEEDUP_TEXT.processes.expand('DemoBrowser') }).click();
+  await expect(
+    line.getByRole('button', { name: SPEEDUP_TEXT.processes.collapse('DemoBrowser') }),
+  ).toHaveAttribute('aria-expanded', 'true');
+  for (const pid of ['501', '502', '503']) {
+    await expect(grid.getByRole('row').filter({ hasText: pid })).toHaveCount(1);
+  }
+
+  await line.getByRole('button', { name: /^End task DemoBrowser \(all 3/ }).click();
+  const dialog = page.getByRole('dialog', {
+    name: SPEEDUP_TEXT.processes.confirmGroupTitle('DemoBrowser', 3),
+  });
+  await dialog.getByRole('button', { name: SPEEDUP_TEXT.processes.end }).click();
+  await expect(page.getByText(SPEEDUP_TEXT.processes.endedSome('DemoBrowser', 3, 3))).toBeVisible();
+  expect(ends).toEqual([{ method: 'POST', body: { name: 'DemoBrowser', pids: [501, 502, 503] } }]);
+});
+
+test('End task buttons show the pointing-hand cursor', async ({ page }) => {
+  await fake(page, '**/api/processes', (route) =>
+    json(route, {
+      processes: [{ pid: 4242, name: 'DemoGame', cpuPercent: 40, memoryBytes: 2e9, canEnd: true }],
+    }),
+  );
+  await page.goto('/speed-up?tab=processes');
+  const end = page.getByRole('button', { name: 'End task DemoGame' });
+  await expect(end).toHaveCSS('cursor', 'pointer');
+});

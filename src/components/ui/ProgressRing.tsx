@@ -12,10 +12,13 @@ export function ProgressRing({
   value,
   size = PROGRESS_RING.size,
   showLabel = true,
+  paused = false,
 }: {
   value: number | null;
   size?: number;
   showLabel?: boolean;
+  /** Work is on hold: the unknown-length arc stops turning. */
+  paused?: boolean;
 }) {
   const gradientId = useId();
   const indeterminate = value === null;
@@ -37,7 +40,7 @@ export function ProgressRing({
       <svg
         width={size}
         height={size}
-        className={indeterminate ? 'ring-spin' : '-rotate-90'}
+        className={indeterminate && !paused ? 'ring-spin' : '-rotate-90'}
         aria-hidden
       >
         <defs>

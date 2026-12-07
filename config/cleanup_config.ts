@@ -9,6 +9,9 @@ export const SCAN = {
   statBatch: 64,
   // How often progress is sent to the browser.
   progressThrottleMs: 250,
+  // While a scan sends nothing (e.g. it's paused), a keep-alive is sent this often so the
+  // live connection to the browser isn't dropped as idle.
+  keepAliveMs: 15_000,
   // The Large files tab lists up to this many of the biggest files…
   largestFilesCount: 5_000,
   // …that are at least this big.

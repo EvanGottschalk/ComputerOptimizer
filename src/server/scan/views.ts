@@ -41,6 +41,7 @@ export function summaryView(scan: Scan, stale = false): ScanSummaryView {
     id: scan.id,
     roots: scan.roots,
     status: scan.status,
+    paused: scan.paused,
     startedAt: scan.startedAt,
     finishedAt: scan.finishedAt,
     progress: { files, folders, bytes, errors, currentPath },

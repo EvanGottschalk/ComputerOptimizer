@@ -8,7 +8,8 @@ Find out what fills your drive, then free space safely.
 
 1. **Scan.** Pick what to scan in the header (**Your user folder**, the default, or a whole drive) and press **Scan**.
    - Scanning only reads; nothing changes.
-   - A progress panel shows the files and size counted so far and the folder being read. The header shows a progress ring and **Cancel scan**.
+   - A progress panel shows the files and size counted so far and the folder being read. The header shows a progress ring, **Pause** and **Cancel scan**.
+   - **Pause** holds the scan exactly where it is (the ring stops, the panel says "Paused"). The button becomes **Resume**, which carries on from the same spot. Cancel still works while paused.
    - Folders Windows won't let the app read are skipped and counted.
    - System folders (Windows, Program Files…) are not entered at all.
 2. **Overview** shows the answer first:
@@ -67,6 +68,8 @@ Find out what fills your drive, then free space safely.
 - **`scanManager.ts`:**
   - It runs one scan at a time (a new one cancels the old) and keeps the latest result in memory.
   - It emits throttled progress events.
+  - `pause(id)` / `resume(id)`: a paused scan keeps `status: 'running'` with `paused: true`. The walker's `whilePaused()` hands it a promise to wait on, checked before each folder and between folder entries, so at most `concurrency` folders sit open while paused. Resume or cancel releases it. Each change emits a progress event, so the page updates at once.
+  - The SSE stream sends a keep-alive comment every `SCAN.keepAliveMs` (15 s), so a long pause doesn't drop the live connection.
   - `clean(id, itemIds)` maps ids to server-known paths and calls `recycleItems` (pathGuard, then Recycle Bin), with the scan roots as allowed roots. It then removes moved items from the tree and lists.
 - **`views.ts`:** converts this into JSON (`src/lib/scanTypes.ts`). Explore shows up to 40 entries per folder, plus "Smaller items".
 - The context for a scan (`services.ts`) supplies the real folder locations (`knownFolders`), the Settings values, the guard context, and the excluded folders.
@@ -77,6 +80,7 @@ Find out what fills your drive, then free space safely.
 | GET | `/api/scan` | Latest scan summary, or `{ scan: null }` |
 | POST | `/api/scan` | Start `{ roots? }` (default: Settings roots, else the profile). Each root must be an existing local folder. |
 | GET / DELETE | `/api/scan/:id` | Summary / cancel |
+| PATCH | `/api/scan/:id` | Pause / resume `{ paused }` → summary (409 if the scan already finished) |
 | GET | `/api/scan/:id/events` | **SSE**: `progress` events, then `finished`, then the stream closes |
 | GET | `/api/scan/:id/tree?node=` | One folder for Explore |
 | GET | `/api/scan/:id/files` | The Large files list (filtered and sorted in the browser) |
@@ -88,7 +92,7 @@ Find out what fills your drive, then free space safely.
 |---|---|
 | `CleanUpContext.tsx` | Provider: latest scan (fetched on load), SSE subscription, suggestions (re-fetched after cleanups via `version`), the review drawer |
 | `ScanGate.tsx` | Shared per-tab states: invite to scan / live progress / cancelled or failed / content |
-| `ScanControls.tsx` | Header: root picker, Scan / Cancel, ring. `useScanFraction` estimates progress against the drive's used space or the previous scan of the same folders, otherwise the ring turns without a percentage. |
+| `ScanControls.tsx` | Header: root picker, Scan / Pause–Resume / Cancel, ring. `useScanFraction` estimates progress against the drive's used space or the previous scan of the same folders, otherwise the ring turns without a percentage. |
 | `ScanProgress.tsx` | The progress panel |
 | `CleanUpOverview.tsx` | Headline, drives, category cards, Recycle Bin card |
 | `ExploreView.tsx` | Breadcrumbs, treemap (`src/lib/treemap.ts`, squarified), size list |
@@ -110,7 +114,7 @@ All copy is in `CLEANUP_TEXT` (`config/ui_text.ts`). Layout values are in `CLEAN
   - the junction is never followed, and totals are exact
   - Explore drill-down works
   - cleaning updates the totals, unknown ids are refused, and a second clean reports "already gone"
-  - cancellation, one-scan-at-a-time, and the tree helpers
+  - cancellation, one-scan-at-a-time, pause / resume (and cancel while paused), and the tree helpers
 - `tests/unit/treemap.test.ts`: areas are proportional, tiles stay in bounds and reasonably square.
 - `tests/e2e/cleanup.spec.ts`:
   - the Scan button with live progress, and Cancel
@@ -118,6 +122,7 @@ All copy is in `CLEANUP_TEXT` (`config/ui_text.ts`). Layout values are in `CLEAN
   - Explore drill-down and back
   - Large files filtering and selection, through to the confirm dialog (then Cancel; the real Recycle Bin is never used)
   - "Show the largest files here"
+  - Pause / Resume next to Cancel (server answers simulated)
 
 ## Known Limits / Next
 - OneDrive "online-only" files and **sparse** files (e.g. an emulator's 512 GB `userdata.img`) report their full size but use less disk. Node can't see those attributes, so a scan's total can exceed the drive's used space (971 GB on a 930 GB drive in the first real scan).

@@ -93,7 +93,7 @@ Switching theme is just changing the `data-theme` attribute on `<html>`.
 | `ConfirmDialog` | Native `<dialog>`. Focus starts on **Cancel**. Tone is `primary` or `danger`. |
 | `Drawer` | Native `<dialog>` docked right. Full width on phones. It's the base of the Phase 3 Review & Clean drawer. |
 | `Toast` / `useToast()` | `aria-live` region, auto-dismiss (paused on hover/focus), at most 3, optional action (e.g. **Undo**). |
-| `DataTable` | TanStack Table **v9** (`useTable` with an explicit `tableFeatures` registry) plus TanStack Virtual. Sorting, global filter, row selection (Shift-click selects ranges), and virtualized rows, so only visible rows render. Columns are built with `dataTableColumns<T>()`; widths come from a CSS grid template. |
+| `DataTable` | TanStack Table **v9** (`useTable` with an explicit `tableFeatures` registry) plus TanStack Virtual. Sorting, global filter, row selection (Shift-click selects ranges), optional expandable sub-rows (`getSubRows`; sorted within each level, kept open across data refreshes, and search matches a parent through its sub-rows), and virtualized rows, so only visible rows render. Columns are built with `dataTableColumns<T>()`; widths come from a CSS grid template. |
 | `icons.tsx` | The single map of role → lucide icon. Config refers to icons by key. |
 | `useDialog` | Drives a native `<dialog>` from a boolean, handling Esc and backdrop click. |
 

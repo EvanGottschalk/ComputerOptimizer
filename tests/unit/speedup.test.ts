@@ -13,7 +13,14 @@ import {
   setStartupEnabled,
   undoChange,
 } from '@/server/speedup/changes';
-import { canEnd, createCpuTracker, endProcess, ownPids } from '@/server/speedup/processes';
+import { groupProcesses } from '@/lib/processGroups';
+import {
+  canEnd,
+  createCpuTracker,
+  endProcess,
+  endProcessGroup,
+  ownPids,
+} from '@/server/speedup/processes';
 import { quickWins } from '@/server/speedup/quickWins';
 import { cpuBusy, cpuSample } from '@/server/speedup/snapshot';
 
@@ -223,6 +230,70 @@ describe('processes', () => {
     });
     const entries = (await log.list()).entries;
     expect(entries.map((e) => e.outcome)).toEqual(['failed', 'done']);
+  });
+
+  it('groups processes of the same program, summing their readings', () => {
+    const view = (pid: number, name: string, cpuPercent: number | null, canEnd = true) => ({
+      pid,
+      name,
+      cpuPercent,
+      memoryBytes: pid * 1000,
+      canEnd,
+    });
+    const groups = groupProcesses([
+      view(1, 'brave', 2),
+      view(2, 'notepad', 3),
+      view(3, 'Brave', 1.5),
+      view(4, 'brave', null),
+      view(5, 'idle', null, false),
+    ]);
+    expect(groups.map((g) => [g.name, g.cpuPercent, g.memoryBytes, g.processes.length])).toEqual([
+      ['brave', 3.5, 8000, 3], // Busiest program first; names match in any case.
+      ['notepad', 3, 2000, 1],
+      ['idle', null, 5000, 1], // Nothing measured yet.
+    ]);
+    expect(groups[0]!.processes.map((p) => p.pid)).toEqual([1, 3, 4]);
+    expect(groups[0]!.canEnd).toBe(true);
+    expect(groupProcesses([view(1, 'a', 0), view(2, 'a', 0, false)])[0]!.canEnd).toBe(false);
+  });
+
+  it('limits the list by program, keeping every process of the programs shown', () => {
+    const track = createCpuTracker(1, () => 0);
+    const many = Array.from({ length: 70 }, (_, i) => p(i + 1, `app${i}`));
+    const rows = track({ session: 1, processes: [...many, p(500, 'app69'), p(501, 'app69')] });
+    const names = new Set(rows.map((r) => r.name));
+    expect(names.size).toBe(60);
+    expect(rows.filter((r) => r.name === 'app69')).toHaveLength(3); // Biggest program: all of it.
+  });
+
+  it('ends a whole program, skipping pids that changed or closed on their own', async () => {
+    const list: ProcessList = {
+      session: 1,
+      processes: [p(20, 'brave'), p(21, 'brave'), p(22, 'brave'), p(23, 'notepad')],
+    };
+    const killed: number[] = [];
+    const counts = await endProcessGroup([20, 21, 22, 23, 99], 'Brave', {
+      list: async () => list,
+      log,
+      own: new Set<number>(),
+      kill: (pid) => {
+        if (pid === 22) throw Object.assign(new Error('gone'), { code: 'ESRCH' });
+        killed.push(pid);
+      },
+    });
+    expect(killed).toEqual([20, 21]);
+    expect(counts).toEqual({ ended: 2, 'not-allowed': 0, gone: 3, failed: 0 });
+    const entries = (await log.list()).entries;
+    expect(entries.at(-1)).toMatchObject({ action: 'process-end', outcome: 'done' });
+
+    const refused = await endProcessGroup([11], 'explorer', {
+      list: async () => ({ session: 1, processes: [p(11, 'explorer')] }),
+      log,
+      own: new Set<number>(),
+      kill: () => killed.push(-1),
+    });
+    expect(refused['not-allowed']).toBe(1);
+    expect(killed).not.toContain(-1);
   });
 });
 

@@ -7,6 +7,7 @@
  */
 import { PROCESSES } from '@config/speedup_config';
 import { PROTECTED_PIDS_ENV } from '@config/app_config';
+import { groupProcesses } from '@/lib/processGroups';
 import type { ProcessView } from '@/lib/speedupTypes';
 import type { ActivityLog } from '@/server/log/activityLog';
 import type { ProcessList } from '@/server/platform/types';
@@ -59,9 +60,10 @@ export function createCpuTracker(cores: number, now: () => number = Date.now) {
       };
     });
     last = { at, cpu };
-    return rows
-      .sort((a, b) => (b.cpuPercent ?? 0) - (a.cpuPercent ?? 0) || b.memoryBytes - a.memoryBytes)
-      .slice(0, PROCESSES.maxRows);
+    // Limit by program, not by process, so a program's processes are never cut in half.
+    return groupProcesses(rows)
+      .slice(0, PROCESSES.maxGroups)
+      .flatMap((g) => g.processes);
   };
 }
 
@@ -96,4 +98,59 @@ export async function endProcess(
     ...(result.message ? { detail: result.message } : {}),
   });
   return result;
+}
+
+export type GroupEndCounts = Record<EndOutcome, number>;
+
+/**
+ * Ends every listed process of one program (the Processes screen's grouped line). Each pid is
+ * checked like `endProcess`, against one fresh listing. Ending a program's main process often
+ * closes its helpers too, so a helper that is already gone counts as "gone", not "failed".
+ */
+export async function endProcessGroup(
+  pids: number[],
+  expectedName: string,
+  deps: {
+    list: () => Promise<ProcessList>;
+    log: ActivityLog;
+    kill?: (pid: number) => void;
+    own?: Set<number>;
+  },
+): Promise<GroupEndCounts> {
+  const counts: GroupEndCounts = { ended: 0, 'not-allowed': 0, gone: 0, failed: 0 };
+  const list = await deps.list();
+  const own = deps.own ?? ownPids();
+  const kill = deps.kill ?? ((id: number) => process.kill(id));
+  const errors: string[] = [];
+  for (const pid of new Set(pids)) {
+    const p = list.processes.find((x) => x.pid === pid);
+    if (!p || p.name.toLowerCase() !== expectedName.toLowerCase()) {
+      counts.gone++;
+      continue;
+    }
+    if (!canEnd(p, list.session, own)) {
+      counts['not-allowed']++;
+      continue;
+    }
+    try {
+      kill(pid);
+      counts.ended++;
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException)?.code === 'ESRCH') {
+        counts.gone++;
+      } else {
+        counts.failed++;
+        errors.push(error instanceof Error ? error.message : String(error));
+      }
+    }
+  }
+  if (counts.ended + counts.failed > 0) {
+    await deps.log.append({
+      action: 'process-end',
+      target: `${expectedName} (${counts.ended + counts.failed} processes)`,
+      outcome: counts.ended > 0 ? 'done' : 'failed',
+      ...(errors.length ? { detail: errors[0] } : {}),
+    });
+  }
+  return counts;
 }

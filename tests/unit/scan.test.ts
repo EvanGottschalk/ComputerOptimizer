@@ -310,4 +310,43 @@ describe.runIf(process.platform === 'win32')('scanner behaviour', () => {
     expect(manager.latest()!.id).toBe(second.id);
     expect(manager.cancel(second.id)).toBe(false);
   });
+
+  it('holds a paused scan still until it is resumed or cancelled', async () => {
+    const ctx: ScanContext = {
+      locations: { temp: '', localAppData: '', roamingAppData: '', downloads: '', desktop: '' },
+      settings: { largeFileThresholdBytes: LARGE, oldDownloadDays: 90 },
+      guard: { system: systemLocationsFromEnv({}, []), allowedRoots: [dir], userProtected: [] },
+      excluded: [],
+    };
+    const manager = createScanManager({
+      context: async () => ctx,
+      log: () => createActivityLog(path.join(dir, 'log')),
+    });
+    const settledWithin = (p: Promise<void>, ms: number) =>
+      Promise.race([
+        p.then(() => true),
+        new Promise<boolean>((r) => setTimeout(() => r(false), ms)),
+      ]);
+
+    const scan = await manager.start([dir]);
+    const events: string[] = [];
+    manager.subscribe(scan.id, (e) => events.push(e.type));
+    expect(manager.pause(scan.id)).toBe(true);
+    expect(scan.paused).toBe(true);
+    expect(events).toEqual(['progress']); // The browser hears about the pause at once.
+    expect(await settledWithin(scan.done, 200)).toBe(false);
+    expect(scan.status).toBe('running');
+
+    expect(manager.resume(scan.id)).toBe(true);
+    await scan.done;
+    expect(scan.status).toBe('done');
+    expect(scan.paused).toBe(false);
+    expect(manager.pause(scan.id)).toBe(false); // Finished scans can't be paused.
+
+    const again = await manager.start([dir]);
+    manager.pause(again.id);
+    manager.cancel(again.id); // Cancelling while paused ends it straight away.
+    expect(await settledWithin(again.done, 2_000)).toBe(true);
+    expect(again.status).toBe('cancelled');
+  });
 });
